@@ -1,7 +1,7 @@
 import pandas as pd
 
 # Constante do salário mínimo
-SAL_MINIMO = 1518
+SAL_MINIMO = 1621
 
 # Caminhos dos arquivos
 input_path = ".silver/.silver_servidor/servidor_step04.parquet"

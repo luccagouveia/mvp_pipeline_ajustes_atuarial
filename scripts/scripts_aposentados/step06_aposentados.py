@@ -2,7 +2,7 @@ import pandas as pd
 import os
 
 # Constantes
-SAL_MINIMO = 1518
+SAL_MINIMO = 1621
 
 # Caminhos dos arquivos
 input_path = ".silver/.silver_aposentados/step05_aposentados.parquet"
@@ -16,10 +16,14 @@ def ajustar_contribuicao():
     total_original = len(df)
 
     # Calcular o valor correto da contribuição
-    df["VL_CONTRIBUICAO_CALCULADA"] = df["VL_APOSENTADORIA"] * 0.14
+    #df["VL_CONTRIBUICAO_CALCULADA"] = df["VL_APOSENTADORIA"] * 0.14
+
+    base_excedente = (df["VL_APOSENTADORIA"] - SAL_MINIMO).clip(lower=0)
 
     # Aplicar regra: se VL_APOSENTADORIA == SAL_MINIMO, então VL_CONTRIBUICAO = 0
-    df.loc[df["VL_APOSENTADORIA"] == SAL_MINIMO, "VL_CONTRIBUICAO_CALCULADA"] = 0
+    #df.loc[df["VL_APOSENTADORIA"] == SAL_MINIMO, "VL_CONTRIBUICAO_CALCULADA"] = 0
+
+    df["VL_CONTRIBUICAO_CALCULADA"] = base_excedente * 0.14
 
     # Identificar registros que precisam ser ajustados
     ajustes = df["VL_CONTRIBUICAO"] != df["VL_CONTRIBUICAO_CALCULADA"]

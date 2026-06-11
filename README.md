@@ -1,74 +1,62 @@
 # 📊 Pipeline_ajustes_atuarial
 
-    Projeto voltado para o tratamento, ajuste e qualificação de bases atuariais do RPPS do Município de São Paulo, com foco em servidores ativos, aposentados e pensionistas. O pipeline realiza validações, correções e ajustes conforme regras de negócio e legislação vigente, visando entregar produtos finais consistentes e auditáveis.
+Projeto voltado para o **tratamento, ajuste e qualificação de bases atuariais do RPPS do Município de São Paulo**, com foco nas massas de:
 
-## 📅 Plano de Desenvolvimento
+- Servidores Ativos  
+- Aposentados  
+- Pensionistas  
 
-## 🧭 Visão Geral
-    O projeto é dividido em sprints com entregáveis claros para cada tipo de base (servidores, aposentados e pensionistas). A gestão é feita com foco em entregas incrementais, testes contínuos e documentação colaborativa.
-    Durante o desenvolvimento, houve necessidade de reestruturação da arquitetura do pipeline, com criação de camadas (.raw, .silver, gold), separação por tipo de base e integração entre etapas.
-    O projeto foi conduzido por Lucas Alves Gouveia, com apoio pontual de colaboradores na validação das regras de negócio e testes.
+O pipeline atua diretamente sobre as bases previdenciárias, aplicando de forma estruturada:
 
-### 🟢 Sprint 1 – Estrutura Inicial do Projeto (30/09/25 - 02/10/25)
-    Criação da estrutura de diretórios por camada (.raw, .silver, .gold)
-    Organização modular dos scripts por tipo de base
-    Definição do ambiente virtual com venv
-    Instalação dos pacotes essenciais: pandas, pyarrow, openpyxl, loguru
+- Regras de consistência e validação de dados  
+- Correções estruturais e financeiras  
+- Verificação de dependência entre campos  
+- Aplicação de regras legais e atuariais (com destaque para contribuições previdenciárias)  
 
-### 🟢 Sprint 2 – Pipeline de Servidores (02/10/25 - 08/10/25)
-    Desenvolvimento dos scripts step01_servidor.py a step09_servidor.py
-    Aplicação das regras de negócio conforme relatório de críticas
-    Ajustes em datas, valores, vínculos e critérios de elegibilidade
-    Criação do integrador integrador_servidor.py
-    Exportação final para gold/servidor_final.xlsx
-    Validação dos dados ajustados (116.749 registros)
+Cada etapa do processamento é isolada e auditável, garantindo:
 
-### 🟢 Sprint 3 – Pipeline de Aposentados (09/10/25 - 13/10/25)
-    Desenvolvimento dos scripts step01_aposentados.py a step08_aposentados.py
-    Implementação das regras específicas de aposentadoria
-    Ajustes em poder, tipo de aposentadoria, valores e contribuições
-    Criação do integrador integrador_aposentados.py
-    Exportação final para gold/aposentados_final.xlsx
-    Validação dos dados ajustados
+- Rastreabilidade completa  
+- Reprodutibilidade dos dados  
+- Confiabilidade no resultado final  
 
-### 🟢 Sprint 4 – Pipeline de Pensionistas (12/10/25 - 14/10/25)
-    Estruturação dos diretórios e arquivos iniciais
-    Definição das regras de negócio para pensionistas
-    Desenvolvimento dos scripts step01_pensionistas.py a step06_pensionistas.py
-    Planejamento e execução dos ajustes em vínculos, cotas, duração e condições
-    Validação dos dados ajustados (22.630 registros)
-
-### 🟢 Sprint 5 – Scripts de Integração (08/10/25 - 15/10/25)
-    Criação e execução dos integradores:
-    integrador_servidor.py
-    integrador_aposentados.py
-    integrador_pensionistas.py
-    Registro de logs de execução e tratamento de erros
-    Execução sequencial dos steps por base
-
-### 🟢 Sprint 6 – Documentação e Testes Finais (30/09/25 - 15/10/25)
-    Atualização completa do README.md com todas as fases e regras aplicadas
-    Criação de notebooks de teste para validação dos pipelines
-    Testes de execução completa dos integradores
-    Preparação para entrega dos produtos finais
+O fluxo foi projetado para suportar tratamento automatizado com alta aderência às normas previdenciárias vigentes, reduzindo inconsistências e preparando as bases para análise atuarial.
 
 ## 🗂️ Estrutura de Diretórios
-    pipeline_ajustes_atuarial/
-    ├── .raw/                  # Dados originais (.xlsx)
-    ├── .silver/               # Dados intermediários tratados (Parquet)
-    │   ├── .silver_aposentados/
-    │   ├── .silver_pensionistas/
-    │   └── .silver_servidor/
-    ├── gold/                  # Dados finais ajustados (.xlsx)
-    ├── iconfig/               # Arquivos de configuração (YAML/JSON)
-    ├── logs/                  # Logs de execução e auditoria
-    ├── scripts/               # Scripts de tratamento por tipo de base de dados
-    │   ├── scripts_aposentados/
-    │   ├── scripts_pensionistas/
-    │   └── scripts_servidor/
-    ├── venv/                  # Ambiente virtual Python
-    ├── README.md              # Documentação do projeto
-    ├── requirements.txt       # Dependências do projeto
+
+pipeline_ajustes_atuarial/  
+├── .raw/  
+│   └── Dados originais de entrada (arquivos .xlsx)  
+│  
+├── .silver/  
+│   └── Camada intermediária com dados tratados em formato Parquet  
+│   ├── .silver_aposentados/  
+│   ├── .silver_pensionistas/  
+│   └── .silver_servidor/  
+│  
+├── gold/  
+│   └── Camada de saída com dados finais prontos para consumo (arquivos .xlsx)  
+│  
+├── config/  
+│   └── Arquivos de configuração do pipeline (YAML / JSON)  
+│  
+├── logs/  
+│   └── Logs de execução, auditoria e rastreabilidade do pipeline  
+│  
+├── scripts/  
+│   └── Scripts organizados por tipo de base de dados  
+│   ├── scripts_aposentados/  
+│   ├── scripts_pensionistas/  
+│   └── scripts_servidor/  
+│  
+├── venv/  
+│   └── Ambiente virtual Python (isolamento de dependências)  
+│  
+├── README.md  
+│   └── Documentação do projeto  
+│  
+├── requirements.txt  
+│   └── Lista de dependências da aplicação  
+
 
 ## 🚀 Instruções Básicas de Uso
 
@@ -101,69 +89,151 @@
 
 ### ⚙️ Tecnologias Utilizadas
 
-    Python 3.10+
-    Pandas e PyArrow (manipulação de dados e Parquet)
-    OpenPyXL (leitura/escrita de arquivos Excel)
-    Dateutil (manipulação de datas)
-    Loguru (registro de logs)
-    VSCode (ambiente de desenvolvimento)
+- Python 3.10+ (recomendado 3.11+)
+- Pandas (manipulação e transformação de dados)
+- PyArrow (leitura e escrita de arquivos Parquet)
+- OpenPyXL (leitura e escrita de arquivos Excel)
+- Loguru (registro e monitoramento de logs)
+- Subprocess (orquestração e execução dos scripts do pipeline)
+- Visual Studio Code (ambiente de desenvolvimento)
 
 ### 📌 Observações
 
-    Os arquivos devem seguir o padrão de nome:
-    servidor_AAAA_MM.xlsx
-    aposentados_AAAA_MM.xlsx
-    pensionistas_AAAA_MM.xlsx
+Os arquivos devem seguir o padrão de nome:
+servidor_AAAA_MM.xlsx
+aposentados_AAAA_MM.xlsx
+pensionistas_AAAA_MM.xlsx
 
-    O pipeline pode ser expandido com novos stepXX.py conforme regras de negócio.
-    Um script integrador geral (run_pipeline.py) será criado para executar todas as etapas em sequência.
+O pipeline pode ser expandido com novos stepXX.py conforme regras de negócio.
+Um script integrador geral (run_pipeline.py) será criado para executar todas as etapas em sequência.
 
 
 ## 📋 Regras de Negócio Aplicadas
-🔄 Dependências entre Campos
-    As regras de tratamento consideram relações lógicas entre campos, respeitando critérios legais e atuariais:
-    - CO_TIPO_FUNDO: Classificação entre FUNPREV (1) e FUNFIN (2) com base nos Decretos Municipais nº 61.151/2022 e nº 64.144/2025:
-    - FUNFIN (2): DT_ING_ENTE ≤ 27/12/2018, DT_NASC_SERVIDOR > 28/02/1957, IN_PREV_COMP == "2"
-    - FUNPREV (1): Todos os demais casos, incluindo IN_PREV_COMP == "1"
-    - DT_ING_SERV_PUB, DT_ING_CARGO, DT_ING_CARREIRA dependem de DT_ING_ENTE
-    - DT_ING_ENTE depende de DT_NASC_SERVIDOR
-    - VL_CONTRIBUICAO depende de VL_BASE_CALCULO
-    - NU_TEMPO_RGPS limitado ao teto atuarial de 22.280 meses
+
+### 🔄 Dependências entre Campos
+
+As regras de tratamento consideram relações lógicas entre campos, garantindo consistência técnica e aderência aos critérios legais e atuariais:
+
+- **CO_TIPO_FUNDO:** Classificação entre FUNPREV (1) e FUNFIN (2), conforme os Decretos Municipais nº 61.151/2022 e nº 64.144/2025:
+  - **FUNFIN (2):**  
+    - DT_ING_ENTE ≤ 27/12/2018  
+    - DT_NASC_SERVIDOR > 28/02/1957  
+    - IN_PREV_COMP = "2"
+  - **FUNPREV (1):**  
+    - Demais casos  
+    - Incluindo IN_PREV_COMP = "1"
+
+---
+
+- **Hierarquia de datas de ingresso:**
+  - DT_ING_SERV_PUB, DT_ING_CARGO e DT_ING_CARREIRA devem respeitar a data de ingresso no ente (DT_ING_ENTE)
+  - DT_ING_ENTE deve ser coerente com a data de nascimento do servidor (DT_NASC_SERVIDOR)
+
+---
+
+- **Dependências financeiras:**
+  - VL_CONTRIBUICAO é calculado com base na remuneração/benefício e nas regras legais vigentes
+  - Para pensionistas:
+    - Incide apenas sobre o valor que excede o salário mínimo
+    - É proporcional à quota (VL_PCT_QUOTA)
+  
+---
+
+- **Limites atuariais:**
+  - NU_TEMPO_RGPS limitado ao teto atuarial de **22.280 meses**
+
+---
+
+- **Consistência de dados:**
+  - Campos dependentes são recalculados quando inconsistentes
+  - Valores nulos ou inválidos são tratados conforme regra de negócio
+  - Ajustes são aplicados de forma controlada, evitando sobrescrita indevida de dados válidos
 
 ## ⚠️ Gatilhos de Inconsistência
 
-    Os ajustes são aplicados somente em registros que apresentarem inconsistência.
-    As validações são realizadas por funções específicas que detectam anomalias antes de aplicar qualquer transformação.
-    Registros válidos seguem diretamente para .gold; registros inconsistentes passam por .silver.
+Os ajustes são aplicados somente em registros que apresentarem inconsistência.
+As validações são realizadas por funções específicas que detectam anomalias antes de aplicar qualquer transformação.
+Registros válidos seguem diretamente para .gold; registros inconsistentes passam por .silver.
 
 ## 🧾 Regras Específicas por Tipo de Base
 
 ### 🧑‍💼 Servidores Ativos
-    CO_TIPO_FUNDO: Registros com código 9 são segregados como servidores cedidos.
-    CO_TIPO_PODER: Corrigir para 1 (Administração Direta) quando CO_PODER ≠ 1.
-    CO_CRITERIO_ELEGIBILIDADE: Preencher com 1 (Sem Critério Diferenciado) se estiver vazio.
-    DT_ING_ENTE: Ajustar para garantir idade mínima de ingresso de 25 anos.
-    DT_ING_SERV_PUB, DT_ING_CARREIRA, DT_ING_CARGO: Preencher em branco com base em DT_ING_ENTE.
-    VL_BASE_CALCULO, VL_REMUNERACAO: Corrigir valores abaixo do salário mínimo ou acima do teto.
-    VL_CONTRIBUICAO: Manter em branco para códigos funcionais 3 ou 11; recalcular como 14% de VL_BASE_CALCULO nos demais casos.
-    NU_TEMPO_RGPS: Limitar ao teto de 22.280 meses.
+- CO_TIPO_FUNDO: Registros com código 9 são tratados como servidores cedidos.
+- CO_TIPO_PODER: Ajustado para 1 (Administração Direta) quando CO_PODER ≠ 1.
+- CO_CRITERIO_ELEGIBILIDADE: Preenchido com 1 (Sem Critério Diferenciado) quando ausente.
+- DT_ING_ENTE: Ajustado para garantir idade mínima de ingresso compatível com regras atuariais.
+- DT_ING_SERV_PUB, DT_ING_CARREIRA, DT_ING_CARGO: Preenchidos com base em DT_ING_ENTE quando ausentes.
+- VL_BASE_CALCULO e VL_REMUNERACAO:
+    - Ajustados para respeitar o salário mínimo vigente.
+    - Limitados conforme regras de teto aplicáveis.
+- VL_CONTRIBUICAO:
+    - Mantido em branco para códigos funcionais específicos (3 e 11).
+    - Nos demais casos, calculado como 14% sobre a base de cálculo, respeitando limites legais.
+- NU_TEMPO_RGPS:
+    - Limitado ao teto atuarial de 22.280 meses.
+
+---
 
 ### 🧓 Servidores Aposentados
-    CO_TIPO_PODER: Corrigir para 1 (Administração Direta) quando CO_PODER ≠ 1.
-    CO_TIPO_APOSENTADORIA: Atribuir 2 (Tempo de Contribuição) ou 4 (Invalidez) conforme tipo.
-    DT_ING_ENTE e DT_ING_SERV_PUB: Ajustar para garantir idade mínima de ingresso.
-    VL_APOSENTADORIA: Corrigir valores fora dos limites legais.
-    VL_CONTRIBUICAO: Preencher com 14% da aposentadoria ou ajustar valores excedentes.
+- CO_TIPO_PODER:
+    - Ajustado para 1 (Administração Direta) quando CO_PODER ≠ 1.
+
+- CO_TIPO_APOSENTADORIA:
+    - Padronizado para valores inteiros (ex.: 1, 2, 3...).
+    - Classificado conforme tipo de benefício (ex.: tempo de contribuição, invalidez).
+
+- DT_ING_ENTE e DT_ING_SERV_PUB:
+    - Ajustados para garantir coerência com a idade do servidor.
+
+- VL_APOSENTADORIA:
+    - Corrigido para respeitar o salário mínimo vigente e limites legais.
+
+- VL_CONTRIBUICAO:
+    - Calculado conforme legislação:
+        - Incide apenas sobre o valor que excede o salário mínimo.
+        - Aplicação da alíquota de 14% sobre o excedente.
+    - Valores nulos ou inconsistentes são recalculados.
+
+---
 
 ### 👨‍👧 Pensionistas
-    CO_TIPO_RELACAO: Preencher em branco com código 6 (Outros).
-    DT_INICIO_PENSAO: Ajustar se anterior à data de nascimento do pensionista.
-    VL_BENEF_PENSAO: Corrigir valores fora dos limites e redistribuir proporcionalmente.
-    VL_TOT_PENSAO: Somar valores individuais por instituidor, respeitando o teto.
-    VL_PCT_QUOTA: Recalcular proporcionalmente ao valor individual.
-    CO_CONDICAO: Atribuir 2 (Inválido) para filhos inválidos e 1 (Válido) para os demais.
-    CO_DURACAO: Atribuir 2 (Temporário) para menores de 21 anos e 1 (Vitalício) para os demais.
-    NU_TEMPO_DURACAO: Preencher com tempo restante até completar 21 anos para pensionistas temporários.
+- CO_TIPO_RELACAO:
+    - Preenchido com valor padrão (6 - Outros) quando ausente.
+
+- DT_INICIO_PENSAO:
+    - Ajustado quando inconsistente com a data de nascimento do pensionista.
+
+- VL_TOT_PENSAO:
+    - Recalculado com base na soma dos benefícios por instituidor.
+    - Respeita limites mínimos (salário mínimo) e máximos (teto).
+
+- VL_PCT_QUOTA:
+    - Validado e padronizado.
+    - Representa a participação percentual de cada pensionista.
+
+- VL_BENEF_PENSAO:
+    - Redistribuído proporcionalmente com base na quota.
+    - Garantida consistência com VL_TOT_PENSAO.
+
+- VL_CONTRIBUICAO:
+    - Calculado conforme regra legal:
+        - Incide apenas sobre o valor que excede o salário mínimo.
+        - Aplicação de 14% sobre o excedente.
+        - Valor proporcional à quota (VL_PCT_QUOTA).
+    - Regras adicionais:
+        - Valores ≤ salário mínimo → contribuição = 0
+        - Campos nulos ou divergentes são ajustados automaticamente
+
+- CO_CONDICAO:
+    - 2 (Inválido) para dependentes inválidos
+    - 1 (Válido) para os demais
+
+- CO_DURACAO:
+    - 2 (Temporário) para pensionistas menores de 21 anos
+    - 1 (Vitalício) para os demais
+
+- NU_TEMPO_DURACAO:
+    - Calculado como o tempo restante até 21 anos para benefícios temporários
 
 ## ⚙️ Etapas do Pipeline
 
@@ -187,7 +257,7 @@
 ### step05_servidor.py
     Ajusta os campos `VL_BASE_CALCULO` e `VL_REMUNERACAO` conforme critérios:
     - Não podem ser nulos.
-    - Devem ser ≥ R$1.518 (salário mínimo).
+    - Devem ser ≥ R$ (salário mínimo).
     - Devem ser ≤ `VL_TETO_ESPECIFICO`.
     Exibe estatísticas de ajustes por tipo de valor.
 
@@ -242,28 +312,44 @@
 ## 🧾 Etapas da Base de Pensionistas
 
 ### step01_pensionistas.py
-    Carrega e filtra os registros da base original de pensionistas, preparando para os ajustes posteriores. Exporta para a camada .silver.
+    Realiza a ingestão da base bruta de pensionistas, identificando o arquivo mais recente e carregando os dados para o pipeline. Exporta para a camada .silver.
 
 ### step02_pensionistas.py
-    Aplica os primeiros ajustes cadastrais, como correções em CO_TIPO_RELACAO, DT_INICIO_PENSAO, VL_BENEF_PENSAO, VL_TOT_PENSAO, VL_PCT_QUOTA, CO_CONDICAO, CO_DURACAO e NU_TEMPO_DURACAO. Exporta para .silver.
+    Aplica padronizações iniciais e ajustes básicos de dados, incluindo tratamento de campos cadastrais, datas e valores financeiros. Garante consistência mínima para as próximas etapas. Exporta para .silver.
 
 ### step03_pensionistas.py
-    Realiza validações cruzadas entre campos de valores e cotas, garantindo consistência entre VL_TOT_PENSAO, VL_BENEF_PENSAO e VL_PCT_QUOTA. Exibe estatísticas de ajustes e exporta para .silver.
+    Executa validações cruzadas entre campos financeiros e percentuais, assegurando coerência entre VL_TOT_PENSAO, VL_BENEF_PENSAO e VL_PCT_QUOTA. Identifica e corrige inconsistências estruturais. Exporta para .silver.
 
 ### step04_pensionistas.py
-    Agrupa os registros por ID_INSTITUIDOR_MATRICULA e recalcula o campo VL_TOT_PENSAO com base na soma dos benefícios dos pensionistas vinculados. Exporta para .silver.
+    Recalcula o valor total da pensão (VL_TOT_PENSAO) por instituidor, com base na soma dos benefícios individuais vinculados, respeitando limites e regras de consistência. Exporta para .silver.
 
 ### step05_pensionistas.py
-    Recalcula o campo VL_BENEF_PENSAO como percentual (VL_PCT_QUOTA) do valor total da pensão (VL_TOT_PENSAO). Exibe os registros ajustados e exporta para .silver.
+    Redistribui o valor do benefício individual (VL_BENEF_PENSAO) proporcionalmente à quota (VL_PCT_QUOTA), garantindo alinhamento com o valor total da pensão. Exporta para .silver.
 
 ### step06_pensionistas.py
-    Aplica os ajustes finais:
-    Preenche CO_TIPO_RELACAO em branco com código 6 (Outros)
-    Define CO_CONDICAO como 2 (Inválido) para filhos inválidos (código 3), e 1 (Válido) nos demais
-    Calcula a idade do pensionista com base na data-base e DT_NASC_PENSIONISTA
-    Define CO_DURACAO como 2 (Temporário) para idade < 21 anos, e 1 (Vitalício) nos demais
-    Calcula NU_TEMPO_DURACAO como tempo restante até completar 21 anos para pensionistas temporários
-    Exporta para .silver.
+    Aplica a regra legal de contribuição previdenciária:
+    - Calcula a contribuição considerando 14% sobre o valor que excede o salário mínimo
+    - Aplica proporcionalidade com base em VL_PCT_QUOTA
+    - Define contribuição igual a 0 para pensões menores ou iguais ao salário mínimo
+    - Trata valores nulos e atualiza apenas registros com divergência
+
+### step07_pensionistas.py
+    Executa os ajustes cadastrais finais:
+
+    - Preenche CO_TIPO_RELACAO ausente com valor padrão
+    - Define CO_CONDICAO com base no tipo de relação
+    - Calcula a idade do pensionista
+    - Classifica a duração do benefício (temporário ou vitalício)
+    - Calcula o tempo restante da pensão temporária
+
+### step08_pensionistas.py
+    Realiza a exportação final da base para a camada gold:
+    - Lê os dados consolidados do step07
+    - Remove colunas auxiliares utilizadas no processamento
+    - Exporta a base final para formato Excel (pensionistas_final.xlsx)
+    - Valida integridade entre registros de entrada e saída
+
+    Gera a base final pronta para análise atuarial.
 
 ### integrador_pensionistas.py
     Executa todos os steps sequencialmente, com registro de logs via loguru. Em caso de erro, interrompe a execução e registra no arquivo logs/integrador_pensionistas.log.
@@ -274,4 +360,4 @@
     IPREM-SP
 
 ## Atualização README.md
-    Data da última atualização: 15/10/2025
+    Data da última atualização: 11/06/2026

@@ -32,7 +32,7 @@ df_ajustado['VL_TOT_PENSAO_CALCULADO'] = df_ajustado['VL_BENEF_PENSAO'] / (df_aj
 
 # Aplicar regras de limite
 df_ajustado['VL_TOT_PENSAO_AJUSTADO'] = df_ajustado[['VL_TOT_PENSAO_CALCULADO', 'VL_TETO_ESPECIFICO']].min(axis=1)
-df_ajustado['VL_TOT_PENSAO_AJUSTADO'] = df_ajustado['VL_TOT_PENSAO_AJUSTADO'].apply(lambda x: max(x, 1518))
+df_ajustado['VL_TOT_PENSAO_AJUSTADO'] = df_ajustado['VL_TOT_PENSAO_AJUSTADO'].apply(lambda x: max(x, 1621))
 
 # Verificar registros ajustados
 mask_ajuste = df_ajustado['VL_TOT_PENSAO_AJUSTADO'] != df_ajustado['VL_TOT_PENSAO']

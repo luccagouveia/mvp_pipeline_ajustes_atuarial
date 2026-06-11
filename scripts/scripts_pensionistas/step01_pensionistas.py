@@ -5,7 +5,7 @@ import glob
 # Criar pastas se não existirem
 os.makedirs('./.silver/.silver_pensionistas', exist_ok=True)
 
-# Buscar o arquivo mais recente que contenha "pensionistas_" no nome
+# Buscar o arquivo mais recente
 arquivos_pensionistas = glob.glob('./.raw/pensionistas_*.xlsx')
 
 def mais_recente(lista_arquivos):
@@ -16,13 +16,19 @@ arquivo_pensionistas = mais_recente(arquivos_pensionistas)
 if not arquivo_pensionistas:
     raise FileNotFoundError("Nenhum arquivo com 'pensionistas_' encontrado na pasta .raw.")
 
-# Leitura do arquivo Excel
+# Leitura
 df = pd.read_excel(arquivo_pensionistas, engine='openpyxl')
 
-# Salvar os dados em formato Parquet na camada silver
+# ✅ CORREÇÃO AQUI
+df['DT_NASC_INSTITUIDOR'] = pd.to_datetime(
+    df['DT_NASC_INSTITUIDOR'],
+    errors='coerce'
+)
+
+# Escrita
 df.to_parquet('./.silver/.silver_pensionistas/step01_pensionistas.parquet', index=False)
 
-# Exibir resumo
+# Log
 print(f"Arquivo processado: {os.path.basename(arquivo_pensionistas)}")
 print(f"Registros totais: {len(df)}")
 print(f"Total de colunas: {len(df.columns)}")
