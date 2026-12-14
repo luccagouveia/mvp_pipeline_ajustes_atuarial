@@ -164,8 +164,7 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
 - DT_ING_ENTE: Ajustado para garantir idade mínima de ingresso compatível com regras atuariais.
 - DT_ING_SERV_PUB, DT_ING_CARREIRA, DT_ING_CARGO: Preenchidos com base em DT_ING_ENTE quando ausentes.
 - VL_BASE_CALCULO e VL_REMUNERACAO:
-    - Ajustados para respeitar o salário mínimo vigente.
-    - Limitados conforme regras de teto aplicáveis.
+    - Imputados pela média saneada por carreira (NO_CARREIRA) quando nulos ou fora dos limites, respeitando o piso de R$ 1.621,00 e o teto (VL_TETO_ESPECIFICO).
 - VL_CONTRIBUICAO:
     - Mantido em branco para códigos funcionais específicos (3 e 11).
     - Nos demais casos, calculado como 14% sobre a base de cálculo, respeitando limites legais.
@@ -229,8 +228,8 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
     - 1 (Válido) para os demais
 
 - CO_DURACAO:
-    - 2 (Temporário) para pensionistas menores de 21 anos
-    - 1 (Vitalício) para os demais
+    - 2 (Temporário) para pensionistas menores de 21 anos (exceto filhos inválidos)
+    - 1 (Vitalício) para os demais, incluindo filhos inválidos (CO_TIPO_RELACAO == 3)
 
 - NU_TEMPO_DURACAO:
     - Calculado como o tempo restante até 21 anos para benefícios temporários
@@ -301,7 +300,7 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
 ### step07_aposentados.py
     Realiza ajustes complementares:
     Ajusta CO_PODER e CO_TIPO_PODER com base em NO_ORGAO
-    Ajusta CO_TIPO_APOSENTADORIA se estiver vazio, conforme CO_CONDICAO_APOSENTADO
+    Ajusta CO_TIPO_APOSENTADORIA vazio (4 para inválidos, 2 para demais) e preenche CO_EST_CIVIL_APOSENTADO vazio com 1 (Solteiro)
 
 ### step08_aposentados.py
     Exporta o resultado final da base de aposentados da camada .silver para .xlsx na camada .gold. Remove colunas auxiliares e exibe estatísticas.
@@ -360,4 +359,4 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
     IPREM-SP
 
 ## Atualização README.md
-    Data da última atualização: 11/06/2026
+    Data da última atualização: 14/12/2026

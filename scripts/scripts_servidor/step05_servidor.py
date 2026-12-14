@@ -1,53 +1,76 @@
+import numpy as np
 import pandas as pd
 
-# Constante do salário mínimo
-SAL_MINIMO = 1621
+SAL_MINIMO = 1621.00
 
-# Caminhos dos arquivos
 input_path = ".silver/.silver_servidor/servidor_step04.parquet"
 output_path = ".silver/.silver_servidor/servidor_step05.parquet"
 
 def ajustar_valores():
-    # Carregar o arquivo de entrada
     df = pd.read_parquet(input_path)
-
-    # Contar registros originais
     total_original = len(df)
 
-    # Contadores de ajustes
-    ajustes_base_menor_minimo = ((df["VL_BASE_CALCULO"] < SAL_MINIMO) | (df["VL_BASE_CALCULO"].isna())).sum()
-    ajustes_base_maior_teto = (df["VL_BASE_CALCULO"] > df["VL_TETO_ESPECIFICO"]).sum()
+    for col in ["VL_BASE_CALCULO", "VL_REMUNERACAO", "VL_TETO_ESPECIFICO"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
 
-    ajustes_remu_menor_minimo = ((df["VL_REMUNERACAO"] < SAL_MINIMO) | (df["VL_REMUNERACAO"].isna())).sum()
-    ajustes_remu_maior_teto = (df["VL_REMUNERACAO"] > df["VL_TETO_ESPECIFICO"]).sum()
+    # 1. Calcular médias saneadas por carreira (apenas registros válidos dentro de [SAL_MINIMO, VL_TETO_ESPECIFICO])
+    valido_remu = (
+        df["VL_REMUNERACAO"].notna()
+        & (df["VL_REMUNERACAO"] >= SAL_MINIMO)
+        & (df["VL_REMUNERACAO"] <= df["VL_TETO_ESPECIFICO"])
+    )
+    media_remu_carreira = (
+        df.where(valido_remu)
+        .groupby("NO_CARREIRA")["VL_REMUNERACAO"]
+        .transform("mean")
+        .round(2)
+        .fillna(SAL_MINIMO)
+    )
 
-    # Aplicar ajustes em VL_BASE_CALCULO
-    df.loc[df["VL_BASE_CALCULO"].isna() | (df["VL_BASE_CALCULO"] < SAL_MINIMO), "VL_BASE_CALCULO"] = SAL_MINIMO
-    df.loc[df["VL_BASE_CALCULO"] > df["VL_TETO_ESPECIFICO"], "VL_BASE_CALCULO"] = df["VL_TETO_ESPECIFICO"]
+    valido_base = (
+        df["VL_BASE_CALCULO"].notna()
+        & (df["VL_BASE_CALCULO"] >= SAL_MINIMO)
+        & (df["VL_BASE_CALCULO"] <= df["VL_TETO_ESPECIFICO"])
+    )
+    media_base_carreira = (
+        df.where(valido_base)
+        .groupby("NO_CARREIRA")["VL_BASE_CALCULO"]
+        .transform("mean")
+        .round(2)
+        .fillna(SAL_MINIMO)
+    )
 
-    # Aplicar ajustes em VL_REMUNERACAO
-    df.loc[df["VL_REMUNERACAO"].isna() | (df["VL_REMUNERACAO"] < SAL_MINIMO), "VL_REMUNERACAO"] = SAL_MINIMO
-    df.loc[df["VL_REMUNERACAO"] > df["VL_TETO_ESPECIFICO"], "VL_REMUNERACAO"] = df["VL_TETO_ESPECIFICO"]
+    # 2. Identificar gatilhos de inconsistência
+    mask_remu_invalida = ~valido_remu
+    mask_base_invalida = ~valido_base
 
-    # Salvar o resultado no arquivo de saída
+    ajustes_remu = int(mask_remu_invalida.sum())
+    ajustes_base = int(mask_base_invalida.sum())
+
+    # 3. Aplicar imputação pela média da carreira (respeitando piso e teto)
+    df.loc[mask_remu_invalida, "VL_REMUNERACAO"] = np.minimum(
+        np.maximum(media_remu_carreira.loc[mask_remu_invalida], SAL_MINIMO),
+        df.loc[mask_remu_invalida, "VL_TETO_ESPECIFICO"],
+    ).round(2)
+
+    df.loc[mask_base_invalida, "VL_BASE_CALCULO"] = np.minimum(
+        np.maximum(media_base_carreira.loc[mask_base_invalida], SAL_MINIMO),
+        df.loc[mask_base_invalida, "VL_TETO_ESPECIFICO"],
+    ).round(2)
+
+    # 4. Garantir consistência: VL_BASE_CALCULO não excede VL_REMUNERACAO nos registros ajustados
+    mask_base_maior_remu = mask_base_invalida & (df["VL_BASE_CALCULO"] > df["VL_REMUNERACAO"])
+    df.loc[mask_base_maior_remu, "VL_BASE_CALCULO"] = df.loc[mask_base_maior_remu, "VL_REMUNERACAO"]
+
     df.to_parquet(output_path, index=False)
 
-    # Contar registros ajustados
-    total_ajustado = len(df)
-
-    # Imprimir os resultados
-    print(f"Ajustes em VL_BASE_CALCULO:")
-    print(f" - Menores que SAL_MINIMO: {ajustes_base_menor_minimo}")
-    print(f" - Maiores que VL_TETO_ESPECIFICO: {ajustes_base_maior_teto}")
-
-    print(f"Ajustes em VL_REMUNERACAO:")
-    print(f" - Menores que SAL_MINIMO: {ajustes_remu_menor_minimo}")
-    print(f" - Maiores que VL_TETO_ESPECIFICO: {ajustes_remu_maior_teto}")
-
+    print("Ajustes realizados por média da carreira (NO_CARREIRA):")
+    print(f" - VL_REMUNERACAO ajustada: {ajustes_remu} registros")
+    print(f" - VL_BASE_CALCULO ajustada: {ajustes_base} registros")
     print(f"\n✅ Total de registros no arquivo original: {total_original}")
-    print(f"✅ Total de registros no arquivo ajustado: {total_ajustado}")
+    print(f"✅ Total de registros no arquivo ajustado: {len(df)}")
     print(f"📁 Arquivo salvo em: {output_path}")
 
-# Execução direta
 if __name__ == "__main__":
     ajustar_valores()
+

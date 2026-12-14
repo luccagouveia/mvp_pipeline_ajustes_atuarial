@@ -1,52 +1,61 @@
-import pandas as pd
 import os
+import numpy as np
+import pandas as pd
 
-# Caminhos de entrada e saída
 CAMINHO_ENTRADA = os.path.join(".silver", ".silver_pensionistas", "step04_pensionistas.parquet")
 CAMINHO_SAIDA = os.path.join(".silver", ".silver_pensionistas", "step05_pensionistas.parquet")
 
-# Verificar se o arquivo existe
 if not os.path.exists(CAMINHO_ENTRADA):
-    raise FileNotFoundError("Arquivo de entrada não encontrado.")
+    raise FileNotFoundError(f"Arquivo não encontrado: {CAMINHO_ENTRADA}")
 
-# Carregar os dados
 df = pd.read_parquet(CAMINHO_ENTRADA)
-
-# Contagem inicial
 total_entrada = len(df)
 
-# Calcular VL_BENEF_PENSAO ajustado
-vl_benef_original = df['VL_BENEF_PENSAO']
-df['VL_BENEF_PENSAO_AJUSTADO'] = (df['VL_TOT_PENSAO'] * df['VL_PCT_QUOTA'] / 100).round(2)
+df["VL_PCT_QUOTA"] = pd.to_numeric(df["VL_PCT_QUOTA"], errors="coerce")
+quota_orig = df["VL_PCT_QUOTA"].copy()
 
-# Verificar registros ajustados
-mask_ajuste = df['VL_BENEF_PENSAO_AJUSTADO'] != vl_benef_original
-ajustes_realizados = mask_ajuste.sum()
+# Identificar instituidores com cota nula/zerada ou soma diferente de 100
+soma_quota_inst = df.groupby("ID_INSTITUIDOR_MATRICULA")["VL_PCT_QUOTA"].transform("sum")
+tem_quota_invalida = (
+    df["VL_PCT_QUOTA"].isna() | (df["VL_PCT_QUOTA"] <= 0)
+).groupby(df["ID_INSTITUIDOR_MATRICULA"]).transform("any")
 
-# Exibir os 10 primeiros registros ajustados
-df_verificacao = df.loc[mask_ajuste, [
-    'ID_INSTITUIDOR_MATRICULA',
-    'ID_PENSIONISTA_MATRICULA',
-    'VL_PCT_QUOTA',
-    'VL_TOT_PENSAO',
-    'VL_BENEF_PENSAO',
-    'VL_BENEF_PENSAO_AJUSTADO'
-]]
+mask_recalcular = tem_quota_invalida | ((soma_quota_inst - 100.0).abs() > 0.01)
 
-print("🔍 Registros ajustados (até 10 linhas):")
-print(df_verificacao.head(10))
+# Calcular quota proporcional: VL_BENEF_PENSAO / VL_TOT_PENSAO * 100
+quota_calc = np.where(
+    df["VL_TOT_PENSAO"] > 0,
+    np.round((df["VL_BENEF_PENSAO"] / df["VL_TOT_PENSAO"]) * 100.0, 2),
+    0.0,
+)
 
-# Substituir VL_BENEF_PENSAO pelos valores ajustados e salvar
-df['VL_BENEF_PENSAO'] = df['VL_BENEF_PENSAO_AJUSTADO']
-df.drop(columns=['VL_BENEF_PENSAO_AJUSTADO'], inplace=True)
+df.loc[mask_recalcular, "VL_PCT_QUOTA"] = quota_calc[mask_recalcular]
+
+# Garantir que a soma das cotas do instituidor feche exatamente em 100.00
+if mask_recalcular.any():
+    sub = df.loc[mask_recalcular]
+    soma_nova = sub.groupby("ID_INSTITUIDOR_MATRICULA")["VL_PCT_QUOTA"].transform("sum")
+    diff = (100.0 - soma_nova).round(2)
+    primeiros = ~sub["ID_INSTITUIDOR_MATRICULA"].duplicated(keep="first")
+    idx_primeiro = sub.index[primeiros]
+    df.loc[idx_primeiro, "VL_PCT_QUOTA"] = (
+        df.loc[idx_primeiro, "VL_PCT_QUOTA"] + diff.loc[idx_primeiro]
+    ).round(2)
+
+mask_ajuste = (df["VL_PCT_QUOTA"].fillna(-1) != quota_orig.fillna(-1))
+ajustes_realizados = int(mask_ajuste.sum())
+
+print("🔍 Registros ajustados em VL_PCT_QUOTA (até 10 linhas):")
+print(
+    df.loc[
+        mask_ajuste,
+        ["ID_INSTITUIDOR_MATRICULA", "ID_PENSIONISTA_MATRICULA", "VL_BENEF_PENSAO", "VL_TOT_PENSAO", "VL_PCT_QUOTA"],
+    ].head(10)
+)
+
 df.to_parquet(CAMINHO_SAIDA, index=False)
 
-# Contagem final
-total_saida = len(df)
-
-# Exibir resumo
 print(f"\nTotal de registros de entrada: {total_entrada}")
-print(f"Total de registros de saída: {total_saida}")
-print(f"Total de instituidores únicos: {df['ID_INSTITUIDOR_MATRICULA'].nunique()}")
-print(f"Registros ajustados em VL_BENEF_PENSAO: {ajustes_realizados}")
+print(f"Total de registros de saída: {len(df)}")
+print(f"Registros ajustados em VL_PCT_QUOTA: {ajustes_realizados}")
 print(f"Arquivo salvo em: {CAMINHO_SAIDA}")
