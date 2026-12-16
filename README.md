@@ -377,4 +377,4 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
     IPREM-SP
 
 ## Atualização README.md
-    Data da última atualização: 14/12/2026
+    Data da última atualização: 16/12/2026
