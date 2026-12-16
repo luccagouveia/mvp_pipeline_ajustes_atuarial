@@ -1,0 +1,116 @@
+{
+  "competencia": {
+    "data_base": "01/09/2026",
+    "dt_limite_ingresso": "2024-12-31"
+  },
+  "parametros_financeiros": {
+    "salario_minimo": 1621.0,
+    "teto_executivo": 40824.1,
+    "aliquota_contribuicao": 0.14,
+    "tolerancia_financeira": 0.01
+  },
+  "parametros_atuariais": {
+    "max_meses_rgps": 22280,
+    "idade_minima_ingresso": 18,
+    "idade_padrao_ajuste_ente": 25,
+    "idade_maioridade_pensao": 21,
+    "dt_corte_ingresso_fundo": "27/12/2018",
+    "dt_corte_nascimento_fundo": "28/02/1957"
+  },
+  "orgaos": {
+    "tcm": "TRIBUNAL DE CONTAS DO MUNICIPIO DE SAO PAULO",
+    "camara": "Câmara Municipal de São Paulo",
+    "prefeitura": "PREFEITURA DO MUNICIPIO DE SAO PAULO",
+    "co_poder": {
+      "tcm": 5,
+      "camara": 2,
+      "demais": 1
+    },
+    "co_tipo_poder": {
+      "direta_tipo_1": 1,
+      "indireta_tipo_2": 2
+    }
+  },
+  "caminhos": {
+    "raw_dir": ".raw",
+    "silver_dir": ".silver",
+    "gold_dir": "gold",
+    "logs_dir": "logs"
+  },
+  "validacao": {
+    "servidor": {
+      "arquivo_gold": "gold/servidor_final.xlsx",
+      "colunas_obrigatorias": [
+        "ID_SERVIDOR_MATRICULA",
+        "ID_SERVIDOR_CPF",
+        "DT_NASC_SERVIDOR",
+        "DT_ING_ENTE",
+        "CO_TIPO_FUNDO",
+        "CO_PODER",
+        "CO_TIPO_PODER",
+        "VL_BASE_CALCULO",
+        "VL_REMUNERACAO",
+        "VL_CONTRIBUICAO"
+      ],
+      "colunas_nao_nulas": [
+        "ID_SERVIDOR_MATRICULA",
+        "CO_TIPO_FUNDO",
+        "VL_BASE_CALCULO",
+        "VL_REMUNERACAO",
+        "VL_CONTRIBUICAO"
+      ],
+      "colunas_chave": ["ID_SERVIDOR_MATRICULA"]
+    },
+    "aposentados": {
+      "arquivo_gold": "gold/aposentados_final.xlsx",
+      "colunas_obrigatorias": [
+        "ID_APOSENTADO_MATRICULA",
+        "ID_APOSENTADO_CPF",
+        "DT_NASC_APOSENTADO",
+        "CO_TIPO_FUNDO",
+        "CO_PODER",
+        "CO_TIPO_PODER",
+        "CO_TIPO_APOSENTADORIA",
+        "CO_EST_CIVIL_APOSENTADO",
+        "VL_APOSENTADORIA",
+        "VL_CONTRIBUICAO"
+      ],
+      "colunas_nao_nulas": [
+        "ID_APOSENTADO_MATRICULA",
+        "CO_TIPO_FUNDO",
+        "VL_APOSENTADORIA",
+        "VL_CONTRIBUICAO"
+      ],
+      "colunas_chave": ["ID_APOSENTADO_MATRICULA"]
+    },
+    "pensionistas": {
+      "arquivo_gold": "gold/pensionistas_final.xlsx",
+      "colunas_obrigatorias": [
+        "ID_INSTITUIDOR_MATRICULA",
+        "ID_PENSIONISTA_MATRICULA",
+        "DT_NASC_PENSIONISTA",
+        "CO_TIPO_FUNDO",
+        "CO_TIPO_RELACAO",
+        "CO_CONDICAO",
+        "CO_DURACAO",
+        "NU_TEMPO_DURACAO",
+        "VL_BENEF_PENSAO",
+        "VL_TOT_PENSAO",
+        "VL_PCT_QUOTA",
+        "VL_CONTRIBUICAO"
+      ],
+      "colunas_nao_nulas": [
+        "ID_INSTITUIDOR_MATRICULA",
+        "ID_PENSIONISTA_MATRICULA",
+        "CO_TIPO_RELACAO",
+        "CO_CONDICAO",
+        "CO_DURACAO",
+        "VL_BENEF_PENSAO",
+        "VL_TOT_PENSAO",
+        "VL_PCT_QUOTA",
+        "VL_CONTRIBUICAO"
+      ],
+      "colunas_chave": ["ID_INSTITUIDOR_MATRICULA", "ID_PENSIONISTA_MATRICULA"]
+    }
+  }
+}

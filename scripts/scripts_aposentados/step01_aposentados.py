@@ -1,28 +1,41 @@
-import glob
-import os
+from pathlib import Path
+import sys
+
 import pandas as pd
 
-os.makedirs('./.silver/.silver_aposentados', exist_ok=True)
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
-arquivos_aposentados = glob.glob('./.raw/aposentados_*.xlsx')
+from common import (
+    encontrar_arquivo_mais_recente,
+    load_config,
+    padronizar_colunas_texto_parquet,
+    resolve_path,
+)
 
-def mais_recente(lista_arquivos):
-    return max(lista_arquivos, key=os.path.getmtime) if lista_arquivos else None
 
-arquivo_aposentados = mais_recente(arquivos_aposentados)
+def executar():
+    cfg = load_config()
+    raw_dir = resolve_path(cfg["caminhos"]["raw_dir"])
+    silver_dir = resolve_path(cfg["caminhos"]["silver_dir"], ".silver_aposentados")
+    silver_dir.mkdir(parents=True, exist_ok=True)
 
-if not arquivo_aposentados:
-    raise FileNotFoundError("Nenhum arquivo com 'aposentados_' encontrado na pasta .raw.")
+    arquivo_aposentados = encontrar_arquivo_mais_recente([raw_dir / "aposentados_*.xlsx"])
+    if not arquivo_aposentados:
+        raise FileNotFoundError("Nenhum arquivo com 'aposentados_' encontrado na pasta .raw.")
 
-df = pd.read_excel(arquivo_aposentados, engine='openpyxl')
+    df = pd.read_excel(arquivo_aposentados, engine="openpyxl")
+    df_out = padronizar_colunas_texto_parquet(df)
 
-# Padronizar colunas de texto/identificadores mistos para evitar ArrowTypeError no Parquet
-for col in df.select_dtypes(include=['object', 'string']).columns:
-    df[col] = df[col].where(df[col].isna(), df[col].astype(str)).astype('string')
+    output_path = silver_dir / "step01_aposentados.parquet"
+    df_out.to_parquet(output_path, index=False)
 
-df.to_parquet('./.silver/.silver_aposentados/step01_aposentados.parquet', index=False)
+    print(f"Arquivo processado: {arquivo_aposentados.name}")
+    print(f"Registros totais: {len(df_out)}")
+    print(f"Total de colunas: {len(df_out.columns)}")
+    print(f"Nomes das colunas: {df_out.columns.tolist()}")
 
-print(f"Arquivo processado: {os.path.basename(arquivo_aposentados)}")
-print(f"Registros totais: {len(df)}")
-print(f"Total de colunas: {len(df.columns)}")
-print(f"Nomes das colunas: {df.columns.tolist()}")
+
+if __name__ == "__main__":
+    executar()

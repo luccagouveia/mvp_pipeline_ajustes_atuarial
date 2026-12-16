@@ -1,59 +1,56 @@
-import os
-import numpy as np
+from pathlib import Path
+import sys
+
 import pandas as pd
 
-CAMINHO_ENTRADA = os.path.join(".silver", ".silver_aposentados", "step02_aposentados.parquet")
-CAMINHO_SAIDA = os.path.join(".silver", ".silver_aposentados", "step03_aposentados.parquet")
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
-def ajustar_dt_ing_serv_pub():
-    df = pd.read_parquet(CAMINHO_ENTRADA)
+from common import ajustar_dt_ing_serv_pub, load_config, resolve_path, resolver_coluna_ingresso
 
-    if "DT_ING_ENTE" in df.columns:
-        col_ente = "DT_ING_ENTE"
-    elif "DATA DE INGRESSO NO ENTE" in df.columns:
-        col_ente = "DATA DE INGRESSO NO ENTE"
-    else:
-        raise KeyError("Nenhuma coluna de data de ingresso encontrada: 'DT_ING_ENTE' ou 'DATA DE INGRESSO NO ENTE'")
 
-    df["DT_ING_SERV_PUB"] = pd.to_datetime(df["DT_ING_SERV_PUB"], errors="coerce", dayfirst=True)
-    df["DT_NASC_APOSENTADO"] = pd.to_datetime(df["DT_NASC_APOSENTADO"], errors="coerce", dayfirst=True)
-    df[col_ente] = pd.to_datetime(df[col_ente], errors="coerce", dayfirst=True)
+def ajustar_dt_ing_serv_pub_aposentados():
+    cfg = load_config()
+    silver_dir = resolve_path(cfg["caminhos"]["silver_dir"], ".silver_aposentados")
+    caminho_entrada = silver_dir / "step02_aposentados.parquet"
+    caminho_saida = silver_dir / "step03_aposentados.parquet"
 
-    df["DT_ING_SERV_PUB_ORIG"] = df["DT_ING_SERV_PUB"]
+    df = pd.read_parquet(caminho_entrada)
+    col_ente = resolver_coluna_ingresso(df)
 
-    # Idade no ingresso no serviço público
-    idade_serv_pub = (df["DT_ING_SERV_PUB"] - df["DT_NASC_APOSENTADO"]).dt.days // 365
-
-    # Gatilho: em branco OR idade < 18 anos OR posterior a DT_ING_ENTE
-    mask_ajuste = (
-        df["DT_ING_SERV_PUB"].isna()
-        | (idade_serv_pub < 18)
-        | (df["DT_ING_SERV_PUB"] > df[col_ente])
+    df_out, contagens, mask_alterado = ajustar_dt_ing_serv_pub(
+        df,
+        col_nasc="DT_NASC_APOSENTADO",
+        col_ente=col_ente,
+        campos_posteriores=[],
+        cfg=cfg,
     )
 
-    df.loc[mask_ajuste, "DT_ING_SERV_PUB"] = df.loc[mask_ajuste, col_ente]
-
-    mask_alterado = df["DT_ING_SERV_PUB"].fillna(pd.Timestamp.min) != df["DT_ING_SERV_PUB_ORIG"].fillna(pd.Timestamp.min)
-    qtd_ajustes = int(mask_alterado.sum())
+    preview = pd.DataFrame(
+        {
+            "ID_APOSENTADO_MATRICULA": df_out.loc[mask_alterado, "ID_APOSENTADO_MATRICULA"],
+            col_ente: df_out.loc[mask_alterado, col_ente],
+            "DT_NASC_APOSENTADO": df_out.loc[mask_alterado, "DT_NASC_APOSENTADO"],
+            "DT_ING_SERV_PUB_ORIG": pd.to_datetime(
+                df.loc[mask_alterado, "DT_ING_SERV_PUB"], errors="coerce", dayfirst=True
+            ),
+            "DT_ING_SERV_PUB": df_out.loc[mask_alterado, "DT_ING_SERV_PUB"],
+        }
+    )
 
     print("\n🔍 Registros ajustados (até 10 linhas):")
-    print(df.loc[mask_alterado, [
-        "ID_APOSENTADO_MATRICULA",
-        col_ente,
-        "DT_NASC_APOSENTADO",
-        "DT_ING_SERV_PUB_ORIG",
-        "DT_ING_SERV_PUB",
-    ]].head(10).to_string(index=False))
+    print(preview.head(10).to_string(index=False))
 
     print("\n📊 Resumo das alterações:")
-    print(f"→ DT_ING_SERV_PUB ajustado em {qtd_ajustes} registros")
+    print(f"→ DT_ING_SERV_PUB ajustado em {contagens['DT_ING_SERV_PUB']} registros")
 
-    df.drop(columns=["DT_ING_SERV_PUB_ORIG"], inplace=True)
-    df.to_parquet(CAMINHO_SAIDA, index=False)
+    df_out.to_parquet(caminho_saida, index=False)
 
     print(f"\n✅ Total de registros no arquivo original: {len(df)}")
-    print(f"✅ Total de registros no arquivo ajustado: {len(df)}")
-    print(f"📁 Arquivo salvo em: {CAMINHO_SAIDA}")
+    print(f"✅ Total de registros no arquivo ajustado: {len(df_out)}")
+    print(f"📁 Arquivo salvo em: {caminho_saida}")
+
 
 if __name__ == "__main__":
-    ajustar_dt_ing_serv_pub()
+    ajustar_dt_ing_serv_pub_aposentados()

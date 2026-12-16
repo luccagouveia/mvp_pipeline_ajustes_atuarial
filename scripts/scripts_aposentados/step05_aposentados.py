@@ -1,45 +1,47 @@
+from pathlib import Path
+import sys
+
 import pandas as pd
-import os
 
-# Constante do salário mínimo
-SAL_MINIMO = 1621
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
-# Caminhos dos arquivos
-input_path = ".silver/.silver_aposentados/step04_aposentados.parquet"
-output_path = ".silver/.silver_aposentados/step05_aposentados.parquet"
+from common import load_config, resolve_path
+
 
 def ajustar_valores():
-    # Carregar o arquivo de entrada
-    df = pd.read_parquet(input_path)
+    cfg = load_config()
+    sal_minimo = float(cfg["parametros_financeiros"]["salario_minimo"])
+    silver_dir = resolve_path(cfg["caminhos"]["silver_dir"], ".silver_aposentados")
+    input_path = silver_dir / "step04_aposentados.parquet"
+    output_path = silver_dir / "step05_aposentados.parquet"
 
-    # Contar registros originais
+    df = pd.read_parquet(input_path)
     total_original = len(df)
 
-    # Contadores de ajustes
-    ajustes_menor_minimo = ((df["VL_APOSENTADORIA"] < SAL_MINIMO) | (df["VL_APOSENTADORIA"].isna())).sum()
-    ajustes_maior_teto = (df["VL_APOSENTADORIA"] > df["VL_TETO_ESPECIFICO"]).sum()
+    df["VL_APOSENTADORIA"] = pd.to_numeric(df["VL_APOSENTADORIA"], errors="coerce")
+    df["VL_TETO_ESPECIFICO"] = pd.to_numeric(df["VL_TETO_ESPECIFICO"], errors="coerce")
 
-    # Aplicar ajustes
-    df.loc[df["VL_APOSENTADORIA"].isna() | (df["VL_APOSENTADORIA"] < SAL_MINIMO), "VL_APOSENTADORIA"] = SAL_MINIMO
-    df.loc[df["VL_APOSENTADORIA"] > df["VL_TETO_ESPECIFICO"], "VL_APOSENTADORIA"] = df["VL_TETO_ESPECIFICO"]
+    mask_menor_minimo = df["VL_APOSENTADORIA"].isna() | (df["VL_APOSENTADORIA"] < sal_minimo)
+    ajustes_menor_minimo = int(mask_menor_minimo.sum())
+    df.loc[mask_menor_minimo, "VL_APOSENTADORIA"] = sal_minimo
 
-    # Salvar o resultado no arquivo de saída
+    mask_maior_teto = df["VL_APOSENTADORIA"] > df["VL_TETO_ESPECIFICO"]
+    ajustes_maior_teto = int(mask_maior_teto.sum())
+    df.loc[mask_maior_teto, "VL_APOSENTADORIA"] = df.loc[mask_maior_teto, "VL_TETO_ESPECIFICO"]
+
     df.to_parquet(output_path, index=False)
 
-    # Contar registros ajustados
-    total_ajustado = len(df)
-
-    # Imprimir os resultados
-    print(f"Ajustes em VL_APOSENTADORIA:")
+    total_ajustados = ajustes_menor_minimo + ajustes_maior_teto
+    print("Ajustes em VL_APOSENTADORIA:")
     print(f" - Menores que SAL_MINIMO ou nulos: {ajustes_menor_minimo}")
     print(f" - Maiores que VL_TETO_ESPECIFICO: {ajustes_maior_teto}")
-    total_ajustados = ajustes_menor_minimo + ajustes_maior_teto
     print(f"\n📊 Total de registros ajustados: {total_ajustados}")
-
     print(f"\n✅ Total de registros no arquivo original: {total_original}")
-    print(f"✅ Total de registros no arquivo ajustado: {total_ajustado}")
+    print(f"✅ Total de registros no arquivo ajustado: {len(df)}")
     print(f"📁 Arquivo salvo em: {output_path}")
 
-# Execução direta
+
 if __name__ == "__main__":
     ajustar_valores()

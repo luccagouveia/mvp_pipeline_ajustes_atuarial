@@ -1,15 +1,13 @@
-from loguru import logger
-import subprocess
-import os
+from pathlib import Path
+import sys
 
-# Configurar o log
-logger.add("logs/integrador_servidor.log", rotation="1 MB", level="INFO", format="{time} | {level} | {message}")
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
-# Caminho da pasta de scripts
-scripts_path = "scripts/scripts_servidor"
+from common.runner import executar_pipeline
 
-# Lista de scripts a serem executados em ordem
-scripts = [
+STEPS_SERVIDOR = [
     "step01_servidor.py",
     "step02_servidor.py",
     "step03_servidor.py",
@@ -18,22 +16,19 @@ scripts = [
     "step06_servidor.py",
     "step07_servidor.py",
     "step08_servidor.py",
-    "step09_servidor.py"
+    "step09_servidor.py",
 ]
 
-# Caminho do Python do ambiente virtual
-python_exec = os.path.join(os.environ['VIRTUAL_ENV'], 'Scripts', 'python.exe')
 
-# Executar cada script sequencialmente
-for script in scripts:
-    script_path = os.path.join(scripts_path, script)
-    logger.info(f"Executando script: {script_path}")
-    print(f"▶️ Executando: {script}")
-    try:
-        subprocess.run([python_exec, script_path], check=True)
-        logger.info(f"Script {script} executado com sucesso.")
-        print(f"✅ Script {script} executado com sucesso.\n")
-    except subprocess.CalledProcessError as e:
-        logger.error(f"Erro ao executar {script}: {e}")
-        print(f"❌ Erro ao executar {script}: {e}")
-        break
+def main() -> int:
+    ok = executar_pipeline(
+        nome_pipeline="servidor",
+        scripts_dir="scripts/scripts_servidor",
+        steps=STEPS_SERVIDOR,
+        log_filename="integrador_servidor.log",
+    )
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

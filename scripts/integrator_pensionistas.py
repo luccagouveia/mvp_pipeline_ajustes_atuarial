@@ -1,47 +1,34 @@
-from loguru import logger
-import subprocess
-import os
+from pathlib import Path
+import sys
 
-# Configurar o log
-logger.add(
-    "logs/integrador_pensionistas.log",
-    rotation="1 MB",
-    level="INFO",
-    format="{time} | {level} | {message}"
-)
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
-# Caminho da pasta de scripts
-scripts_path = "scripts/scripts_pensionistas"
+from common.runner import executar_pipeline
 
-# ✅ ORDEM FINAL CORRETA DO PIPELINE
-scripts = [
+STEPS_PENSIONISTAS = [
     "step01_pensionistas.py",
     "step02_pensionistas.py",
     "step03_pensionistas.py",
     "step04_pensionistas.py",
     "step05_pensionistas.py",
-    "step06_pensionistas.py",  # ✅ contribuição
-    "step07_pensionistas.py",  # ✅ regras cadastrais
-    "step08_pensionistas.py"   # ✅ exportação (gold)
+    "step06_pensionistas.py",
+    "step07_pensionistas.py",
+    "step08_pensionistas.py",
+    "step09_pensionistas.py",
 ]
 
-# Caminho do Python do ambiente virtual
-python_exec = os.path.join(os.environ['VIRTUAL_ENV'], 'Scripts', 'python.exe')
 
-# Execução sequencial
-for script in scripts:
-    script_path = os.path.join(scripts_path, script)
+def main() -> int:
+    ok = executar_pipeline(
+        nome_pipeline="pensionistas",
+        scripts_dir="scripts/scripts_pensionistas",
+        steps=STEPS_PENSIONISTAS,
+        log_filename="integrador_pensionistas.log",
+    )
+    return 0 if ok else 1
 
-    logger.info(f"Executando script: {script_path}")
-    print(f"▶️ Executando: {script}")
 
-    try:
-        subprocess.run([python_exec, script_path], check=True)
-
-        logger.info(f"Script {script} executado com sucesso.")
-        print(f"✅ Script {script} executado com sucesso.\n")
-
-    except subprocess.CalledProcessError as e:
-        logger.error(f"Erro ao executar {script}: {e}")
-        print(f"❌ Erro ao executar {script}: {e}")
-        break
+if __name__ == "__main__":
+    sys.exit(main())

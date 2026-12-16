@@ -1,35 +1,42 @@
+from pathlib import Path
+import sys
+
 import pandas as pd
-import os
-import glob
 
-# Criar pastas se não existirem
-os.makedirs('./.silver/.silver_pensionistas', exist_ok=True)
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
-# Buscar o arquivo mais recente
-arquivos_pensionistas = glob.glob('./.raw/pensionistas_*.xlsx')
-
-def mais_recente(lista_arquivos):
-    return max(lista_arquivos, key=os.path.getmtime) if lista_arquivos else None
-
-arquivo_pensionistas = mais_recente(arquivos_pensionistas)
-
-if not arquivo_pensionistas:
-    raise FileNotFoundError("Nenhum arquivo com 'pensionistas_' encontrado na pasta .raw.")
-
-# Leitura
-df = pd.read_excel(arquivo_pensionistas, engine='openpyxl')
-
-# ✅ CORREÇÃO AQUI
-df['DT_NASC_INSTITUIDOR'] = pd.to_datetime(
-    df['DT_NASC_INSTITUIDOR'],
-    errors='coerce'
+from common import (
+    encontrar_arquivo_mais_recente,
+    load_config,
+    padronizar_colunas_texto_parquet,
+    resolve_path,
 )
 
-# Escrita
-df.to_parquet('./.silver/.silver_pensionistas/step01_pensionistas.parquet', index=False)
 
-# Log
-print(f"Arquivo processado: {os.path.basename(arquivo_pensionistas)}")
-print(f"Registros totais: {len(df)}")
-print(f"Total de colunas: {len(df.columns)}")
-print(f"Nomes das colunas: {df.columns.tolist()}")
+def executar():
+    cfg = load_config()
+    raw_dir = resolve_path(cfg["caminhos"]["raw_dir"])
+    silver_dir = resolve_path(cfg["caminhos"]["silver_dir"], ".silver_pensionistas")
+    silver_dir.mkdir(parents=True, exist_ok=True)
+
+    arquivo_pensionistas = encontrar_arquivo_mais_recente([raw_dir / "pensionistas_*.xlsx"])
+    if not arquivo_pensionistas:
+        raise FileNotFoundError("Nenhum arquivo com 'pensionistas_' encontrado na pasta .raw.")
+
+    df = pd.read_excel(arquivo_pensionistas, engine="openpyxl")
+    df["DT_NASC_INSTITUIDOR"] = pd.to_datetime(df["DT_NASC_INSTITUIDOR"], errors="coerce")
+    df_out = padronizar_colunas_texto_parquet(df)
+
+    output_path = silver_dir / "step01_pensionistas.parquet"
+    df_out.to_parquet(output_path, index=False)
+
+    print(f"Arquivo processado: {arquivo_pensionistas.name}")
+    print(f"Registros totais: {len(df_out)}")
+    print(f"Total de colunas: {len(df_out.columns)}")
+    print(f"Nomes das colunas: {df_out.columns.tolist()}")
+
+
+if __name__ == "__main__":
+    executar()

@@ -1,27 +1,35 @@
+from pathlib import Path
+import sys
+
 import numpy as np
 import pandas as pd
 
-SAL_MINIMO = 1621.00
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
-input_path = ".silver/.silver_servidor/servidor_step05.parquet"
-output_path = ".silver/.silver_servidor/servidor_step06.parquet"
+from common import load_config, resolve_path
+
 
 def ajustar_contribuicao():
+    cfg = load_config()
+    aliquota = float(cfg["parametros_financeiros"]["aliquota_contribuicao"])
+    tol = float(cfg["parametros_financeiros"]["tolerancia_financeira"])
+
+    silver_dir = resolve_path(cfg["caminhos"]["silver_dir"], ".silver_servidor")
+    input_path = silver_dir / "servidor_step05.parquet"
+    output_path = silver_dir / "servidor_step06.parquet"
+
     df = pd.read_parquet(input_path)
     total_original = len(df)
 
     df["VL_BASE_CALCULO"] = pd.to_numeric(df["VL_BASE_CALCULO"], errors="coerce")
     df["VL_CONTRIBUICAO"] = pd.to_numeric(df["VL_CONTRIBUICAO"], errors="coerce")
 
-    # Calcular 14% sobre VL_BASE_CALCULO; se <= SAL_MINIMO, contribuição = 0
-    contrib_calc = np.where(
-        df["VL_BASE_CALCULO"] <= SAL_MINIMO,
-        0.0,
-        np.round(df["VL_BASE_CALCULO"] * 0.14, 2),
-    )
+    # Art. 23 do Decreto Municipal nº 61.151/2022: 14% sobre a totalidade da base contributiva
+    contrib_calc = np.round(df["VL_BASE_CALCULO"] * aliquota, 2)
 
-    # Identificar registros com contribuição nula ou divergente (> R$ 0,01)
-    ajustes = df["VL_CONTRIBUICAO"].isna() | ((df["VL_CONTRIBUICAO"] - contrib_calc).abs() > 0.01)
+    ajustes = df["VL_CONTRIBUICAO"].isna() | ((df["VL_CONTRIBUICAO"] - contrib_calc).abs() > tol)
     quantidade_ajustes = int(ajustes.sum())
 
     df.loc[ajustes, "VL_CONTRIBUICAO"] = contrib_calc[ajustes]
@@ -33,6 +41,7 @@ def ajustar_contribuicao():
     print(f"\n✅ Total de registros no arquivo original: {total_original}")
     print(f"✅ Total de registros no arquivo ajustado: {len(df)}")
     print(f"📁 Arquivo salvo em: {output_path}")
+
 
 if __name__ == "__main__":
     ajustar_contribuicao()

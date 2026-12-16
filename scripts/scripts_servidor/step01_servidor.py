@@ -1,42 +1,57 @@
-import glob
-import os
+from pathlib import Path
+import sys
+
 import pandas as pd
 
-os.makedirs('./gold/', exist_ok=True)
-os.makedirs('./.silver/.silver_servidor', exist_ok=True)
+SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
-# Aceita tanto servidor_*.xlsx quanto servidores_*.xlsx
-arquivos_servidor = glob.glob('./.raw/servidor_*.xlsx') + glob.glob('./.raw/servidores_*.xlsx')
-
-def mais_recente(lista_arquivos):
-    return max(lista_arquivos, key=os.path.getmtime) if lista_arquivos else None
-
-arquivo_servidor = mais_recente(arquivos_servidor)
-
-if not arquivo_servidor:
-    raise FileNotFoundError("Nenhum arquivo com 'servidor_' ou 'servidores_' encontrado na pasta .raw.")
-
-df = pd.read_excel(arquivo_servidor, engine='openpyxl')
-
-# Filtrar registros de servidores comissionados sem contribuição e vínculo tipo 4
-filtro_comissionados = (
-    df['VL_BASE_CALCULO'].isna() &
-    df['VL_CONTRIBUICAO'].isna() &
-    (df['CO_TIPO_VINCULO'] == 4)
+from common import (
+    encontrar_arquivo_mais_recente,
+    load_config,
+    padronizar_colunas_texto_parquet,
+    resolve_path,
 )
 
-df_comissionados = df[filtro_comissionados].copy()
-df_comissionados.to_excel('./gold/servidor_cargo_comissao.xlsx', index=False)
 
-df_restante = df[~filtro_comissionados].copy()
+def executar():
+    cfg = load_config()
+    raw_dir = resolve_path(cfg["caminhos"]["raw_dir"])
+    silver_dir = resolve_path(cfg["caminhos"]["silver_dir"], ".silver_servidor")
+    gold_dir = resolve_path(cfg["caminhos"]["gold_dir"])
 
-# Padronizar colunas de texto/identificadores mistos para evitar ArrowTypeError no Parquet
-for col in df_restante.select_dtypes(include=['object', 'string']).columns:
-    df_restante[col] = df_restante[col].where(df_restante[col].isna(), df_restante[col].astype(str)).astype('string')
+    gold_dir.mkdir(parents=True, exist_ok=True)
+    silver_dir.mkdir(parents=True, exist_ok=True)
 
-df_restante.to_parquet('./.silver/.silver_servidor/servidor_step01.parquet', index=False)
+    arquivo_servidor = encontrar_arquivo_mais_recente(
+        [raw_dir / "servidor_*.xlsx", raw_dir / "servidores_*.xlsx"]
+    )
+    if not arquivo_servidor:
+        raise FileNotFoundError(
+            "Nenhum arquivo com 'servidor_' ou 'servidores_' encontrado na pasta .raw."
+        )
 
-print(f"Arquivo processado: {os.path.basename(arquivo_servidor)}")
-print(f"Registros totais: {len(df)}")
-print(f"Registros comissionados extraídos: {len(df_comissionados)}")
-print(f"Registros restantes salvos em Parquet: {len(df_restante)}")
+    df = pd.read_excel(arquivo_servidor, engine="openpyxl")
+
+    filtro_comissionados = (
+        df["VL_BASE_CALCULO"].isna()
+        & df["VL_CONTRIBUICAO"].isna()
+        & (df["CO_TIPO_VINCULO"] == 4)
+    )
+
+    df_comissionados = df[filtro_comissionados].copy()
+    df_comissionados.to_excel(gold_dir / "servidor_cargo_comissao.xlsx", index=False)
+
+    df_restante = padronizar_colunas_texto_parquet(df[~filtro_comissionados])
+    output_parquet = silver_dir / "servidor_step01.parquet"
+    df_restante.to_parquet(output_parquet, index=False)
+
+    print(f"Arquivo processado: {arquivo_servidor.name}")
+    print(f"Registros totais: {len(df)}")
+    print(f"Registros comissionados extraídos: {len(df_comissionados)}")
+    print(f"Registros restantes salvos em Parquet: {len(df_restante)}")
+
+
+if __name__ == "__main__":
+    executar()

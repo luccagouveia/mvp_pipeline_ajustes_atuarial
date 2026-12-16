@@ -37,16 +37,23 @@ pipeline_ajustes_atuarial/
 │   └── Camada de saída com dados finais prontos para consumo (arquivos .xlsx)  
 │  
 ├── config/  
-│   └── Arquivos de configuração do pipeline (YAML / JSON)  
+│   └── pipeline_config.json (parâmetros legais, financeiros, órgãos e esquemas de validação)  
 │  
 ├── logs/  
 │   └── Logs de execução, auditoria e rastreabilidade do pipeline  
 │  
 ├── scripts/  
-│   └── Scripts organizados por tipo de base de dados  
+│   ├── common/ (config, io, rules e runner compartilhados)  
+│   ├── run_pipeline.py (orquestrador geral)  
+│   ├── integrator_aposentados.py  
+│   ├── integrator_pensionistas.py  
+│   ├── integrator_servidor.py  
 │   ├── scripts_aposentados/  
 │   ├── scripts_pensionistas/  
 │   └── scripts_servidor/  
+│  
+├── tests/  
+│   └── Testes unitários e de integração ponta a ponta (unittest)  
 │  
 ├── venv/  
 │   └── Ambiente virtual Python (isolamento de dependências)  
@@ -79,13 +86,17 @@ pipeline_ajustes_atuarial/
         logs/integrador_servidor.log
 
 ### 🚀 Execução
-    Ative o ambiente virtual e execute os scripts:
-        venv\Scripts\activate
-        .\venv\Scripts\Activate.ps1
-            
-        python scripts/integrator_servidor.py  
-        python scripts/integrator_aposentados.py  
-        python scripts/integrator_pensionistas.py
+    Execute o orquestrador geral ou cada massa individualmente usando o Python da venv:
+        .\venv\Scripts\python.exe scripts/run_pipeline.py
+        .\venv\Scripts\python.exe scripts/run_pipeline.py --massa servidor aposentados
+
+    Ou individualmente:
+        .\venv\Scripts\python.exe scripts/integrator_servidor.py  
+        .\venv\Scripts\python.exe scripts/integrator_aposentados.py  
+        .\venv\Scripts\python.exe scripts/integrator_pensionistas.py
+
+    Para rodar a suíte de testes:
+        .\venv\Scripts\python.exe -m unittest discover -s tests -v
 
 ### ⚙️ Tecnologias Utilizadas
 
@@ -104,8 +115,7 @@ servidor_AAAA_MM.xlsx
 aposentados_AAAA_MM.xlsx
 pensionistas_AAAA_MM.xlsx
 
-O pipeline pode ser expandido com novos stepXX.py conforme regras de negócio.
-Um script integrador geral (run_pipeline.py) será criado para executar todas as etapas em sequência.
+O pipeline utiliza `config/pipeline_config.json` para centralizar parâmetros de competência, limites financeiros e regras de órgãos, e `scripts/run_pipeline.py` para execução consolidada das três massas.
 
 
 ## 📋 Regras de Negócio Aplicadas
@@ -166,8 +176,7 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
 - VL_BASE_CALCULO e VL_REMUNERACAO:
     - Imputados pela média saneada por carreira (NO_CARREIRA) quando nulos ou fora dos limites, respeitando o piso de R$ 1.621,00 e o teto (VL_TETO_ESPECIFICO).
 - VL_CONTRIBUICAO:
-    - Mantido em branco para códigos funcionais específicos (3 e 11).
-    - Nos demais casos, calculado como 14% sobre a base de cálculo, respeitando limites legais.
+    - Calculado como 14% sobre a totalidade de `VL_BASE_CALCULO` (art. 23 do Decreto Municipal nº 61.151/2022), sem isenção de salário mínimo.
 - NU_TEMPO_RGPS:
     - Limitado ao teto atuarial de 22.280 meses.
 
@@ -261,7 +270,7 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
     Exibe estatísticas de ajustes por tipo de valor.
 
 ### step06_servidor.py
-    Recalcula `VL_CONTRIBUICAO` como 14% de `VL_BASE_CALCULO`. Se `VL_BASE_CALCULO == SAL_MINIMO`, então `VL_CONTRIBUICAO = 0`. Exibe quantidade de registros ajustados e os 10 primeiros exemplos.
+    Recalcula `VL_CONTRIBUICAO` como 14% sobre a totalidade de `VL_BASE_CALCULO` (art. 23 do Decreto Municipal nº 61.151/2022), inclusive para valores iguais ao salário mínimo. Exibe quantidade de registros ajustados e os 10 primeiros exemplos.
 
 ### step07_servidor.py
     Realiza ajustes complementares:
@@ -273,8 +282,11 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
 ### step08_servidor.py
     Exporta o resultado final da base de servidores da camada `.silver` para `.xlsx` na camada `.gold`, consolidando os dados tratados. Remove colunas auxiliares `IDADE_ORIGINAL` e `IDADE_AJUSTADA`. Exibe total de registros e colunas exportadas.
 
+### step09_servidor.py
+    Valida a base final `gold/servidor_final.xlsx` usando o esquema e as regras de consistência definidas em `config/pipeline_config.json` (colunas obrigatórias, nulos críticos, duplicidades e piso salarial).
+
 ### integrador_servidor.py
-    Executa todos os steps sequencialmente, com registro de logs via `loguru`. Em caso de erro, interrompe a execução e registra no arquivo `logs/integrador_servidor.log`.
+    Executa todos os steps sequencialmente, capturando stdout/stderr nos logs via `loguru`. Em caso de erro, interrompe a execução e registra no arquivo `logs/integrador_servidor.log`.
 
 
 ## 🧾 Etapas da Base de Aposentados
@@ -305,8 +317,11 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
 ### step08_aposentados.py
     Exporta o resultado final da base de aposentados da camada .silver para .xlsx na camada .gold. Remove colunas auxiliares e exibe estatísticas.
 
+### step09_aposentados.py
+    Valida a base final `gold/aposentados_final.xlsx` quanto ao esquema obrigatório, nulos críticos, duplicidades e piso previdenciário.
+
 ### integrador_aposentados.py
-    Executa todos os steps sequencialmente, com registro de logs via `loguru`. Em caso de erro, interrompe a execução e registra no arquivo `logs/integrador_aposentados.log`.
+    Executa todos os steps sequencialmente, capturando stdout/stderr nos logs via `loguru`. Em caso de erro, interrompe a execução e registra no arquivo `logs/integrador_aposentados.log`.
 
 ## 🧾 Etapas da Base de Pensionistas
 
@@ -350,8 +365,11 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
 
     Gera a base final pronta para análise atuarial.
 
+### step09_pensionistas.py
+    Valida a base final `gold/pensionistas_final.xlsx` quanto ao esquema obrigatório, nulos críticos e fechamento das cotas (`VL_PCT_QUOTA` somando 100% por instituidor).
+
 ### integrador_pensionistas.py
-    Executa todos os steps sequencialmente, com registro de logs via loguru. Em caso de erro, interrompe a execução e registra no arquivo logs/integrador_pensionistas.log.
+    Executa todos os steps sequencialmente, capturando stdout/stderr nos logs via `loguru`. Em caso de erro, interrompe a execução e registra no arquivo `logs/integrador_pensionistas.log`.
 
 ## 📤 Desenvolvedor
     Lucas Alves Gouveia | 
