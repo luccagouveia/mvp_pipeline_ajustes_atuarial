@@ -28,6 +28,7 @@ def executar():
     total_entrada = len(df)
     df_ajustado = df.copy()
 
+    # 1. Preencher VL_TETO_ESPECIFICO nulo no Executivo e uniformizar por instituidor
     df_ajustado["VL_TETO_ESPECIFICO"] = pd.to_numeric(
         df_ajustado["VL_TETO_ESPECIFICO"], errors="coerce"
     )
@@ -42,22 +43,54 @@ def executar():
     )
     qtd_teto_ajustado = int(mask_teto_nulo.sum())
 
-    df_ajustado["VL_BENEF_PENSAO"] = pd.to_numeric(
-        df_ajustado["VL_BENEF_PENSAO"], errors="coerce"
-    ).fillna(0.0)
-    df_ajustado["VL_TOT_PENSAO"] = pd.to_numeric(
-        df_ajustado["VL_TOT_PENSAO"], errors="coerce"
-    ).fillna(0.0)
+    # 2. Preencher apenas valores financeiros vazios quando a cota existir
+    benef = pd.to_numeric(df_ajustado["VL_BENEF_PENSAO"], errors="coerce")
+    tot = pd.to_numeric(df_ajustado["VL_TOT_PENSAO"], errors="coerce")
+    quota = pd.to_numeric(df_ajustado["VL_PCT_QUOTA"], errors="coerce")
 
-    vl_benef_orig = df_ajustado["VL_BENEF_PENSAO"].copy()
-    vl_tot_orig = df_ajustado["VL_TOT_PENSAO"].copy()
+    vl_benef_orig = benef.copy()
+    vl_tot_orig = tot.copy()
 
-    grupo = df_ajustado.groupby("ID_INSTITUIDOR_MATRICULA")["VL_BENEF_PENSAO"]
+    mask_benef_vazio = benef.isna() & tot.notna() & quota.notna()
+    benef.loc[mask_benef_vazio] = np.round(tot.loc[mask_benef_vazio] * (quota.loc[mask_benef_vazio] / 100.0), 2)
+
+    mask_tot_vazio = tot.isna() & benef.notna() & quota.notna() & (quota > 0)
+    tot.loc[mask_tot_vazio] = np.round(benef.loc[mask_tot_vazio] / (quota.loc[mask_tot_vazio] / 100.0), 2)
+
+    # Quando VL_TOT_PENSAO e VL_PCT_QUOTA estiverem ambos vazios, assume benefício integral (100%)
+    mask_tot_e_quota_vazios = tot.isna() & quota.isna() & benef.notna()
+    tot.loc[mask_tot_e_quota_vazios] = benef.loc[mask_tot_e_quota_vazios]
+    quota.loc[mask_tot_e_quota_vazios] = 100.0
+
+    # Saneamento cirúrgico: se a soma das cotas de um mesmo benefício exceder 100%, ratear proporcionalmente ao benefício
+    col_grupo_pensao = "ID_PENSAO+VINC_PENSAO" if "ID_PENSAO+VINC_PENSAO" in df_ajustado.columns else "ID_INSTITUIDOR_MATRICULA"
+    soma_quota_grupo = quota.fillna(0.0).groupby(df_ajustado[col_grupo_pensao]).transform("sum")
+    mask_excede_100 = (soma_quota_grupo > 100.05) & benef.notna()
+    if mask_excede_100.any():
+        soma_benef_grupo = benef.groupby(df_ajustado[col_grupo_pensao]).transform("sum")
+        tot.loc[mask_excede_100] = soma_benef_grupo.loc[mask_excede_100].round(2)
+        quota.loc[mask_excede_100] = np.where(
+            soma_benef_grupo.loc[mask_excede_100] > 0,
+            np.round((benef.loc[mask_excede_100] / soma_benef_grupo.loc[mask_excede_100]) * 100.0, 2),
+            0.0,
+        )
+
+    df_ajustado["VL_BENEF_PENSAO"] = benef
+    df_ajustado["VL_TOT_PENSAO"] = tot
+    df_ajustado["VL_PCT_QUOTA"] = quota
+
+    # 3. Validar limites de piso e teto nos registros preenchidos
+    ambos_preenchidos = df_ajustado["VL_BENEF_PENSAO"].notna() & df_ajustado["VL_TOT_PENSAO"].notna()
+    grupo = df_ajustado["VL_BENEF_PENSAO"].fillna(0.0).groupby(df_ajustado["ID_INSTITUIDOR_MATRICULA"])
     soma_inst = grupo.transform("sum")
-    qtd_inst = grupo.transform("count")
+    qtd_inst = df_ajustado.groupby("ID_INSTITUIDOR_MATRICULA")["ID_PENSIONISTA_MATRICULA"].transform("count")
 
-    mask_abaixo_piso = soma_inst < (sal_minimo - tol)
-    mask_acima_teto = soma_inst > (df_ajustado["VL_TETO_ESPECIFICO"] + tol)
+    # Piso mínimo aplicável quando a soma das cotas do instituidor for 100% (ou cota nula)
+    soma_quota_inst = quota.fillna(100.0).groupby(df_ajustado["ID_INSTITUIDOR_MATRICULA"]).transform("sum")
+    cota_integral = (soma_quota_inst - 100.0).abs() <= tol
+
+    mask_abaixo_piso = ambos_preenchidos & cota_integral & (soma_inst < (sal_minimo - tol))
+    mask_acima_teto = ambos_preenchidos & (soma_inst > (df_ajustado["VL_TETO_ESPECIFICO"] + tol))
 
     df_ajustado["VL_BENEF_PENSAO"] = np.select(
         [mask_abaixo_piso, mask_acima_teto],
@@ -82,14 +115,13 @@ def executar():
                 df_ajustado.loc[idx_primeiro, "VL_BENEF_PENSAO"] + diff.loc[idx_primeiro]
             ).round(2)
 
-    df_ajustado["VL_TOT_PENSAO"] = (
-        df_ajustado.groupby("ID_INSTITUIDOR_MATRICULA")["VL_BENEF_PENSAO"]
-        .transform("sum")
-        .round(2)
-    )
+    # Atualizar VL_TOT_PENSAO nos grupos ajustados por piso/teto
+    mask_grupo_ajustado = (mask_abaixo_piso | mask_acima_teto).groupby(df_ajustado["ID_INSTITUIDOR_MATRICULA"]).transform("any")
+    soma_recalculada = df_ajustado.groupby("ID_INSTITUIDOR_MATRICULA")["VL_BENEF_PENSAO"].transform("sum").round(2)
+    df_ajustado.loc[mask_grupo_ajustado, "VL_TOT_PENSAO"] = soma_recalculada.loc[mask_grupo_ajustado]
 
-    ajustes_benef = int((df_ajustado["VL_BENEF_PENSAO"] != vl_benef_orig).sum())
-    ajustes_tot = int((df_ajustado["VL_TOT_PENSAO"] != vl_tot_orig).sum())
+    ajustes_benef = int((df_ajustado["VL_BENEF_PENSAO"].fillna(-1) != vl_benef_orig.fillna(-1)).sum())
+    ajustes_tot = int((df_ajustado["VL_TOT_PENSAO"].fillna(-1) != vl_tot_orig.fillna(-1)).sum())
 
     df_ajustado.to_parquet(caminho_saida, index=False)
 
