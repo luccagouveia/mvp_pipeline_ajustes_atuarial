@@ -247,10 +247,11 @@ class TestPipelinesE2E(unittest.TestCase):
             self.assertEqual(int(by_pens.loc["901", "CO_TIPO_RELACAO"]), 6)
             self.assertEqual(int(by_pens.loc["901", "CO_DURACAO"]), 2)
             self.assertEqual(int(by_pens.loc["901", "NU_TEMPO_DURACAO"]), 5)
-            # Instituidor 950: soma 6181.14 -> cotas recalculadas para 39.01% e 60.99%
-            self.assertAlmostEqual(float(by_pens.loc["951", "VL_PCT_QUOTA"]), 39.01, places=2)
-            self.assertAlmostEqual(float(by_pens.loc["952", "VL_PCT_QUOTA"]), 60.99, places=2)
+            # Instituidor 950: cotas originais preservadas (Dec. 61.150/2022, Art. 40, § 2º)
+            self.assertAlmostEqual(float(by_pens.loc["951", "VL_PCT_QUOTA"]), 50.0, places=2)
+            self.assertAlmostEqual(float(by_pens.loc["952", "VL_PCT_QUOTA"]), 50.0, places=2)
 
 
 if __name__ == "__main__":
     unittest.main()
+

@@ -7,7 +7,6 @@ from typing import Any, Iterable
 import numpy as np
 import pandas as pd
 
-
 def resolver_coluna_ingresso(df: pd.DataFrame) -> str:
     """Identifica o nome da coluna de data de ingresso no ente."""
     if "DT_ING_ENTE" in df.columns:
@@ -17,7 +16,6 @@ def resolver_coluna_ingresso(df: pd.DataFrame) -> str:
     raise KeyError(
         "Nenhuma coluna de data de ingresso encontrada: 'DT_ING_ENTE' ou 'DATA DE INGRESSO NO ENTE'"
     )
-
 
 def ajustar_dt_ing_ente(
     df: pd.DataFrame,
@@ -44,13 +42,11 @@ def ajustar_dt_ing_ente(
     df_out["IDADE_AJUSTADA"] = (df_out[col_ingresso] - df_out[col_nasc]).dt.days // 365
     return df_out, mask_ajuste, col_ingresso
 
-
 def _to_datetime_flex(serie: pd.Series) -> pd.Series:
     """Converte série para datetime suportando formatos ISO e DD/MM/AAAA."""
     if pd.api.types.is_datetime64_any_dtype(serie):
         return serie
     return pd.to_datetime(serie, errors="coerce", format="mixed", dayfirst=True)
-
 
 def ajustar_dt_ing_serv_pub(
     df: pd.DataFrame,
@@ -98,7 +94,6 @@ def ajustar_dt_ing_serv_pub(
         mask_geral = mask_geral | alterado
 
     return df_out, contagens, mask_geral
-
 
 def classificar_tipo_fundo(
     df: pd.DataFrame,
@@ -158,7 +153,6 @@ def classificar_tipo_fundo(
     contagem_depois = df_out["CO_TIPO_FUNDO"].value_counts().to_dict()
     return df_out, contagem_antes, contagem_depois, qtd_ajustada
 
-
 def ajustar_poder_por_orgao(
     df: pd.DataFrame,
     cfg: dict[str, Any],
@@ -195,7 +189,6 @@ def ajustar_poder_por_orgao(
         "tipo_2": int(cond_tipo_2.sum()),
     }
     return df_out, stats
-
 
 def validar_base_final(
     df: pd.DataFrame,
@@ -250,9 +243,7 @@ def validar_base_final(
 
         base_maior_remu = int((base_num > remu_num + tol).sum())
         if base_maior_remu > 0:
-            avisos.append(
-                f"Registros com VL_BASE_CALCULO > VL_REMUNERACAO (composição de folha): {base_maior_remu}."
-            )
+            avisos.append(f"Registros com VL_BASE_CALCULO > VL_REMUNERACAO (composição de folha): {base_maior_remu}.")
 
         if "VL_CONTRIBUICAO" in df.columns:
             contrib_num = pd.to_numeric(df["VL_CONTRIBUICAO"], errors="coerce")
@@ -263,7 +254,6 @@ def validar_base_final(
                 erros.append(
                     f"Encontrados {contrib_zero_piso} servidores com base igual ao salário mínimo e contribuição zerada."
                 )
-
             contrib_maior_remu = int((contrib_num > remu_num + tol).sum())
             if contrib_maior_remu > 0:
                 erros.append(
@@ -278,20 +268,16 @@ def validar_base_final(
 
     if massa == "pensionistas" and "VL_PCT_QUOTA" in df.columns and "ID_INSTITUIDOR_MATRICULA" in df.columns:
         quotas = pd.to_numeric(df["VL_PCT_QUOTA"], errors="coerce")
-        soma_quotas = quotas.groupby(df["ID_INSTITUIDOR_MATRICULA"]).sum()
-        quotas_invalidas = int(((soma_quotas - 100.0).abs() > 0.05).sum())
-        if quotas_invalidas > 0:
-            erros.append(f"Encontrados {quotas_invalidas} instituidores cuja soma de cotas difere de 100%.")
+        cotas_negativas = int((quotas < 0).sum())
+        if cotas_negativas > 0:
+            erros.append(f"Encontrados {cotas_negativas} pensionistas com VL_PCT_QUOTA negativa.")
 
-        if "VL_BENEF_PENSAO" in df.columns and "VL_TOT_PENSAO" in df.columns:
-            benef = pd.to_numeric(df["VL_BENEF_PENSAO"], errors="coerce")
-            tot = pd.to_numeric(df["VL_TOT_PENSAO"], errors="coerce")
-            quota_esp = np.where(tot > 0, (benef / tot) * 100.0, 0.0)
-            cotas_incompativeis = int(((quotas - quota_esp).abs() > 0.05).sum())
-            if cotas_incompativeis > 0:
-                erros.append(
-                    f"Encontrados {cotas_incompativeis} pensionistas com VL_PCT_QUOTA incompatível com VL_BENEF_PENSAO/VL_TOT_PENSAO."
-                )
+        col_grupo_pensao = "ID_PENSAO+VINC_PENSAO" if "ID_PENSAO+VINC_PENSAO" in df.columns else "ID_INSTITUIDOR_MATRICULA"
+        soma_quotas = quotas.groupby(df[col_grupo_pensao]).sum()
+        quotas_acima_teto = int((soma_quotas > 100.05).sum())
+        if quotas_acima_teto > 0:
+            erros.append(f"Encontrados {quotas_acima_teto} benefícios ({col_grupo_pensao}) cuja soma de cotas excede 100%.")
+
 
     return {
         "ok": len(erros) == 0,
@@ -306,7 +292,6 @@ def validar_base_final(
         "erros": erros,
         "avisos": avisos,
     }
-
 
 def imprimir_relatorio_validacao(relatorio: dict[str, Any], arquivo_nome: str) -> None:
     """Imprime relatório padronizado da validação final da camada gold."""

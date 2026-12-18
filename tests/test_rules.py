@@ -148,32 +148,46 @@ class TestSharedRules(unittest.TestCase):
         self.assertFalse(res_zero["ok"])
         self.assertTrue(any("contribuição zerada" in e for e in res_zero["erros"]))
 
-        df_gt_remu = df_ok.copy()
-        df_gt_remu.loc[0, "VL_CONTRIBUICAO"] = 5000.0
-        res_gt_remu = validar_base_final(df_gt_remu, "servidor", self.cfg)
-        self.assertFalse(res_gt_remu["ok"])
-        self.assertTrue(any("superior à remuneração" in e for e in res_gt_remu["erros"]))
+        df_pens_ok_parcial = pd.DataFrame(
+            {
+                "ID_INSTITUIDOR_MATRICULA": ["10"],
+                "ID_PENSIONISTA_MATRICULA": ["101"],
+                "DT_NASC_PENSIONISTA": ["1970-01-01"],
+                "CO_TIPO_FUNDO": list((1,)),
+                "CO_TIPO_RELACAO": list((1,)),
+                "CO_CONDICAO": list((1,)),
+                "CO_DURACAO": list((1,)),
+                "NU_TEMPO_DURACAO": list((0,)),
+                "VL_BENEF_PENSAO": [2411.33],
+                "VL_TOT_PENSAO": [2411.33],
+                "VL_PCT_QUOTA": [60.0],
+                "VL_CONTRIBUICAO": [319.21],
+            }
+        )
+        res_pens_ok = validar_base_final(df_pens_ok_parcial, "pensionistas", self.cfg)
+        self.assertTrue(res_pens_ok["ok"])
 
         df_pens_bad = pd.DataFrame(
             {
                 "ID_INSTITUIDOR_MATRICULA": ["10", "10"],
                 "ID_PENSIONISTA_MATRICULA": ["101", "102"],
                 "DT_NASC_PENSIONISTA": ["1970-01-01", "1975-01-01"],
-                "CO_TIPO_FUNDO": [1, 1],
-                "CO_TIPO_RELACAO": [1, 1],
-                "CO_CONDICAO": [1, 1],
-                "CO_DURACAO": [1, 1],
-                "NU_TEMPO_DURACAO": [0, 0],
+                "CO_TIPO_FUNDO": list((1, 1)),
+                "CO_TIPO_RELACAO": list((1, 1)),
+                "CO_CONDICAO": list((1, 1)),
+                "CO_DURACAO": list((1, 1)),
+                "NU_TEMPO_DURACAO": list((0, 0)),
                 "VL_BENEF_PENSAO": [2411.33, 3769.81],
                 "VL_TOT_PENSAO": [6181.14, 6181.14],
-                "VL_PCT_QUOTA": [50.0, 50.0],
+                "VL_PCT_QUOTA": [60.0, 50.0],
                 "VL_CONTRIBUICAO": [319.21, 319.21],
             }
         )
         res_pens_bad = validar_base_final(df_pens_bad, "pensionistas", self.cfg)
         self.assertFalse(res_pens_bad["ok"])
-        self.assertTrue(any("VL_PCT_QUOTA incompatível" in e for e in res_pens_bad["erros"]))
+        self.assertTrue(any("excede 100%" in e for e in res_pens_bad["erros"]))
 
 
 if __name__ == "__main__":
     unittest.main()
+

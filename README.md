@@ -208,20 +208,17 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
 - CO_TIPO_RELACAO:
     - Preenchido com valor padrão (6 - Outros) quando ausente.
 
-- DT_INICIO_PENSAO:
-    - Ajustado quando inconsistente com a data de nascimento do pensionista.
-
 - VL_TOT_PENSAO:
-    - Recalculado com base na soma dos benefícios por instituidor.
-    - Respeita limites mínimos (salário mínimo) e máximos (teto).
+    - Preenchido quando ausente (assumindo o valor integral do benefício quando `VL_PCT_QUOTA` também estiver vazio, ou calculado pela proporção quando a cota existir).
+    - Saneado pela soma dos benefícios apenas nos vínculos (`ID_PENSAO+VINC_PENSAO`) cuja soma das cotas exceder 100%.
 
 - VL_PCT_QUOTA:
-    - Validado e padronizado.
-    - Representa a participação percentual de cada pensionista.
+    - Cotas originais preservadas sem redistribuição entre dependentes remanescentes (§ 2º do Art. 40 do Decreto Municipal nº 61.150/2022).
+    - Somas inferiores a 100% por benefício decorrem da cessação irreversível de cotas de dependentes que perderam essa qualidade.
 
 - VL_BENEF_PENSAO:
-    - Redistribuído proporcionalmente com base na quota.
-    - Garantida consistência com VL_TOT_PENSAO.
+    - Preenchido proporcionalmente à cota apenas quando ausente na origem, mantendo os valores originais nos demais casos.
+    - Piso de salário mínimo (R$ 1.621,00) aplicado exclusivamente aos benefícios com cota integral (100%) ativa.
 
 - VL_CONTRIBUICAO:
     - Calculado conforme regra legal:
@@ -335,10 +332,11 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
     Executa validações cruzadas entre campos financeiros e percentuais, assegurando coerência entre VL_TOT_PENSAO, VL_BENEF_PENSAO e VL_PCT_QUOTA. Identifica e corrige inconsistências estruturais. Exporta para .silver.
 
 ### step04_pensionistas.py
-    Recalcula o valor total da pensão (VL_TOT_PENSAO) por instituidor, com base na soma dos benefícios individuais vinculados, respeitando limites e regras de consistência. Exporta para .silver.
+    Preenche valores ausentes de benefício (`VL_BENEF_PENSAO`), total (`VL_TOT_PENSAO`) e teto específico, aplicando o piso do salário mínimo apenas aos grupos com cota integral de 100% ativa (§ 2º do Art. 40 do Decreto nº 61.150/2022) e saneando sobreposições pontuais onde a soma de cotas por benefício (`ID_PENSAO+VINC_PENSAO`) exceder 100%. Exporta para `.silver`.
 
 ### step05_pensionistas.py
-    Redistribui o valor do benefício individual (VL_BENEF_PENSAO) proporcionalmente à quota (VL_PCT_QUOTA), garantindo alinhamento com o valor total da pensão. Exporta para .silver.
+    Preserva as cotas originais (`VL_PCT_QUOTA`) sem redistribuição entre dependentes remanescentes (§ 2º do Art. 40 do Decreto nº 61.150/2022), calculando o percentual exclusivamente nos registros em que o campo permanecer vazio. Exporta para `.silver`.
+
 
 ### step06_pensionistas.py
     Aplica a regra legal de contribuição previdenciária:
@@ -366,15 +364,15 @@ Registros válidos seguem diretamente para .gold; registros inconsistentes passa
     Gera a base final pronta para análise atuarial.
 
 ### step09_pensionistas.py
-    Valida a base final `gold/pensionistas_final.xlsx` quanto ao esquema obrigatório, nulos críticos e fechamento das cotas (`VL_PCT_QUOTA` somando 100% por instituidor).
+    Valida a base final `gold/pensionistas_final.xlsx` quanto ao esquema obrigatório, nulos críticos e limites válidos de cota por benefício (`ID_PENSAO+VINC_PENSAO`), admitindo somas inferiores a 100% devido à cessação irreversível de cotas.
 
 ### integrador_pensionistas.py
     Executa todos os steps sequencialmente, capturando stdout/stderr nos logs via `loguru`. Em caso de erro, interrompe a execução e registra no arquivo `logs/integrador_pensionistas.log`.
 
 ## 📤 Desenvolvedor
     Lucas Alves Gouveia | 
-    Diretor Técnico de Divisão | 
+    Diretor Técnico da Divisão de Dados | 
     IPREM-SP
 
 ## Atualização README.md
-    Data da última atualização: 16/12/2026
+    Data da última atualização: 18/12/2026
