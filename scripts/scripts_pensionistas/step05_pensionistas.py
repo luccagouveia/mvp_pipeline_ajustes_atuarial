@@ -13,7 +13,6 @@ from common import load_config, resolve_path
 
 def executar():
     cfg = load_config()
-    tol = float(cfg["parametros_financeiros"]["tolerancia_financeira"])
 
     silver_dir = resolve_path(cfg["caminhos"]["silver_dir"], ".silver_pensionistas")
     caminho_entrada = silver_dir / "step04_pensionistas.parquet"
@@ -25,48 +24,22 @@ def executar():
     df = pd.read_parquet(caminho_entrada)
     total_entrada = len(df)
 
-    df["VL_BENEF_PENSAO"] = pd.to_numeric(df["VL_BENEF_PENSAO"], errors="coerce").fillna(0.0)
-    df["VL_TOT_PENSAO"] = pd.to_numeric(df["VL_TOT_PENSAO"], errors="coerce").fillna(0.0)
-    df["VL_PCT_QUOTA"] = pd.to_numeric(df["VL_PCT_QUOTA"], errors="coerce")
-    quota_orig = df["VL_PCT_QUOTA"].copy()
+    benef = pd.to_numeric(df["VL_BENEF_PENSAO"], errors="coerce").fillna(0.0)
+    tot = pd.to_numeric(df["VL_TOT_PENSAO"], errors="coerce").fillna(0.0)
+    quota = pd.to_numeric(df["VL_PCT_QUOTA"], errors="coerce")
 
-    quota_calc = np.where(
-        df["VL_TOT_PENSAO"] > 0,
-        np.round((df["VL_BENEF_PENSAO"] / df["VL_TOT_PENSAO"]) * 100.0, 2),
-        0.0,
-    )
+    # Gatilho: calcular VL_PCT_QUOTA exclusivamente onde estiver vazia (§ 2º Art. 40 Dec. 61.150/2022)
+    mask_quota_vazia = quota.isna()
+    quota_calc = np.where(tot > 0, np.round((benef / tot) * 100.0, 2), 0.0)
+    quota.loc[mask_quota_vazia] = quota_calc[mask_quota_vazia]
 
-    soma_quota_inst = df.groupby("ID_INSTITUIDOR_MATRICULA")["VL_PCT_QUOTA"].transform("sum")
-    tem_quota_incompativel = (
-        (
-            df["VL_PCT_QUOTA"].isna()
-            | (df["VL_PCT_QUOTA"] <= 0)
-            | ((df["VL_PCT_QUOTA"] - quota_calc).abs() > tol)
-        )
-        .groupby(df["ID_INSTITUIDOR_MATRICULA"])
-        .transform("any")
-    )
+    df["VL_PCT_QUOTA"] = quota.round(2)
+    ajustes_realizados = int(mask_quota_vazia.sum())
 
-    mask_recalcular = tem_quota_incompativel | ((soma_quota_inst - 100.0).abs() > tol)
-    df.loc[mask_recalcular, "VL_PCT_QUOTA"] = quota_calc[mask_recalcular]
-
-    if mask_recalcular.any():
-        sub = df.loc[mask_recalcular]
-        soma_nova = sub.groupby("ID_INSTITUIDOR_MATRICULA")["VL_PCT_QUOTA"].transform("sum")
-        diff = (100.0 - soma_nova).round(2)
-        primeiros = ~sub["ID_INSTITUIDOR_MATRICULA"].duplicated(keep="first")
-        idx_primeiro = sub.index[primeiros]
-        df.loc[idx_primeiro, "VL_PCT_QUOTA"] = (
-            df.loc[idx_primeiro, "VL_PCT_QUOTA"] + diff.loc[idx_primeiro]
-        ).round(2)
-
-    mask_ajuste = df["VL_PCT_QUOTA"].fillna(-1) != quota_orig.fillna(-1)
-    ajustes_realizados = int(mask_ajuste.sum())
-
-    print("🔍 Registros ajustados em VL_PCT_QUOTA (até 10 linhas):")
+    print("🔍 Registros ajustados em VL_PCT_QUOTA vazia (até 10 linhas):")
     print(
         df.loc[
-            mask_ajuste,
+            mask_quota_vazia,
             [
                 "ID_INSTITUIDOR_MATRICULA",
                 "ID_PENSIONISTA_MATRICULA",
@@ -74,7 +47,7 @@ def executar():
                 "VL_TOT_PENSAO",
                 "VL_PCT_QUOTA",
             ],
-        ].head(10)
+        ].head(10).to_string(index=False)
     )
 
     df.to_parquet(caminho_saida, index=False)
@@ -87,3 +60,4 @@ def executar():
 
 if __name__ == "__main__":
     executar()
+
